@@ -54,6 +54,7 @@ from pyatlan_v9.client.group import V9GroupClient
 from pyatlan_v9.client.impersonate import V9ImpersonationClient
 from pyatlan_v9.client.oauth_client import V9OAuthClient
 from pyatlan_v9.client.open_lineage import V9OpenLineageClient
+from pyatlan.client.lakehouse import LakehouseClient
 from pyatlan_v9.client.query import V9QueryClient
 from pyatlan_v9.client.role import V9RoleClient
 from pyatlan_v9.client.search_log import V9SearchLogClient
@@ -280,6 +281,10 @@ class AtlanClient(msgspec.Struct, kw_only=True):
     @property
     def queries(self) -> V9QueryClient:
         return self._get_client("queries", V9QueryClient)
+
+    @property
+    def lakehouse(self) -> LakehouseClient:
+        return self._get_client("lakehouse", LakehouseClient)
 
     @property
     def token(self) -> V9TokenClient:
