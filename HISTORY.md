@@ -1,3 +1,11 @@
+## 11.9.1 (November 30, 2026)
+
+One dependency change, so that packages depending on pyatlan can move to httpx 0.29.
+
+### Dependencies
+
+- **httpx 0.29 is allowed on Python 3.10 and above**: the pin was `httpx~=0.28.1` for every Python, and httpx 0.29.0 requires Python 3.10, so no package depending on pyatlan could move to it — `atlan-application-sdk` could not lock `httpx>=0.29.0,<0.30.0` against `pyatlan>=11.9.0`. The pin is now split by Python version, the pattern already used for tenacity, authlib and msgspec: `httpx~=0.28.1` below 3.10 and `httpx~=0.29.0` from 3.10. Nothing in pyatlan's own behaviour changes; httpx 0.29.0 raises its minimum Python and adds a `FunctionAuth` export, and removes or deprecates nothing. (BLDX-1571)
+
 ## 11.9.0 (November 27, 2026)
 
 One change, and it alters what every app builder stores on a credential, so it ships as a minor release rather than a patch.
