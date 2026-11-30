@@ -254,6 +254,19 @@ jobs:
       - name: Install dependencies
         run: uv sync --group dev
 
+      # Tenants are VPN-only: route the runner through Twingate before any tenant call (FND-5599).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: atlanhq/application-sdk
+          ref: main
+          path: .sdk-entrypoint
+          sparse-checkout: .github/actions/twingate-connect
+      - name: Connect to Twingate
+        timeout-minutes: 8
+        uses: ./.sdk-entrypoint/.github/actions/twingate-connect
+        with:
+          service-key: ${{ secrets.TWINGATE_SHARED_KEY }}
+          mothership-url: ${{ secrets.ATLAN_BASE_URL }}
       - name: Run integration tests
         env: # Test tenant environment variables
           ATLAN_API_KEY: ${{ secrets.ATLAN_API_KEY }}
@@ -296,6 +309,19 @@ jobs:
       - name: Install dependencies
         run: uv sync --group dev
 
+      # Tenants are VPN-only: route the runner through Twingate before any tenant call (FND-5599).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: atlanhq/application-sdk
+          ref: main
+          path: .sdk-entrypoint
+          sparse-checkout: .github/actions/twingate-connect
+      - name: Connect to Twingate
+        timeout-minutes: 8
+        uses: ./.sdk-entrypoint/.github/actions/twingate-connect
+        with:
+          service-key: ${{ secrets.TWINGATE_SHARED_KEY }}
+          mothership-url: ${{ secrets.ATLAN_BASE_URL }}
       - name: Run async integration tests
         env: # Test tenant environment variables
           ATLAN_API_KEY: ${{ secrets.ATLAN_API_KEY }}
@@ -412,6 +438,19 @@ jobs:
       - name: Install dependencies
         run: uv sync --group dev
 
+      # Tenants are VPN-only: route the runner through Twingate before any tenant call (FND-5599).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: atlanhq/application-sdk
+          ref: main
+          path: .sdk-entrypoint
+          sparse-checkout: .github/actions/twingate-connect
+      - name: Connect to Twingate
+        timeout-minutes: 8
+        uses: ./.sdk-entrypoint/.github/actions/twingate-connect
+        with:
+          service-key: ${{ secrets.TWINGATE_SHARED_KEY }}
+          mothership-url: ${{ secrets.ATLAN_BASE_URL }}
       - name: Run v9 integration test
         env:
           ATLAN_API_KEY: ${{ secrets.ATLAN_API_KEY }}
@@ -448,6 +487,19 @@ jobs:
       - name: Install dependencies
         run: uv sync --group dev
 
+      # Tenants are VPN-only: route the runner through Twingate before any tenant call (FND-5599).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: atlanhq/application-sdk
+          ref: main
+          path: .sdk-entrypoint
+          sparse-checkout: .github/actions/twingate-connect
+      - name: Connect to Twingate
+        timeout-minutes: 8
+        uses: ./.sdk-entrypoint/.github/actions/twingate-connect
+        with:
+          service-key: ${{ secrets.TWINGATE_SHARED_KEY }}
+          mothership-url: ${{ secrets.ATLAN_BASE_URL }}
       - name: Run v9 async integration test
         env:
           ATLAN_API_KEY: ${{ secrets.ATLAN_API_KEY }}
