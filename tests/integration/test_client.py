@@ -1146,6 +1146,7 @@ def test_audit_find_by_user(
     assert results.total_count > 0
     assert size == len(results.current_page())
     audit_entity = results.current_page()[0]
+    assert audit_entity.entity_qualified_name
     audit_info.qualified_name = audit_entity.entity_qualified_name
     audit_info.guid = audit_entity.entity_id
     audit_info.type_name = audit_entity.type_name
