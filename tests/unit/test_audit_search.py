@@ -256,8 +256,7 @@ def test_bulk_paging_advances_window_on_distinct_timestamps():
 def test_audit_search_reads_a_record_with_a_null_entity_qualified_name(
     mock_api_caller, audit_search_paging_json, bulk, null_on_page
 ):
-    """Atlas can write an audit record with a null entityQualifiedName.
-    That one record must not fail the page it is on, on the first page or a later one."""
+    """A record with a null entityQualifiedName parses, on the first page or a later one."""
     named = audit_search_paging_json["entityAudits"][0]
     unnamed = {
         **named,
@@ -280,8 +279,7 @@ def test_audit_search_reads_a_record_with_a_null_entity_qualified_name(
 
     results = client.search(criteria=AuditSearchRequest(dsl=dsl), bulk=bulk)
 
-    read = {audit.entity_id: audit.entity_qualified_name for audit in results}
-    assert read == {
-        named["entityId"]: named["entityQualifiedName"],
-        "unnamed-guid": None,
-    }
+    read = [(audit.entity_id, audit.entity_qualified_name) for audit in results]
+    sent = [(r["entityId"], r["entityQualifiedName"]) for page in pages for r in page]
+    assert read == sent
+    mock_api_caller.reset_mock()

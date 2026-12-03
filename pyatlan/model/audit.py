@@ -197,7 +197,8 @@ class EntityAudit(AtlanObject):
     """
 
     entity_qualified_name: Optional[str] = Field(
-        default=None, description="Unique name of the asset."
+        default=None,
+        description="Unique name of the asset, or None when Atlas did not record one.",
     )
     type_name: str = Field(description="Type of the asset.")
     entity_id: str = Field(description="Unique identifier (GUID) of the asset.")
