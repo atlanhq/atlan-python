@@ -199,7 +199,7 @@ class EntityAudit(msgspec.Struct, kw_only=True, rename="camel"):
     Detailed entry in the audit log. These objects should be treated as immutable.
     """
 
-    entity_qualified_name: str
+    entity_qualified_name: Optional[str] = None
     type_name: str
     entity_id: str
     timestamp: datetime

@@ -249,3 +249,39 @@ def test_bulk_paging_advances_window_on_distinct_timestamps():
     gte = _gte_created_filters(criteria.dsl.query)
     assert len(gte) == 1
     assert gte[0].gte == t_last
+
+
+@pytest.mark.parametrize("bulk", [False, True])
+@pytest.mark.parametrize("null_on_page", [1, 2])
+def test_audit_search_reads_a_record_with_a_null_entity_qualified_name(
+    mock_api_caller, audit_search_paging_json, bulk, null_on_page
+):
+    """Atlas can write an audit record with a null entityQualifiedName.
+    That one record must not fail the page it is on, on the first page or a later one."""
+    named = audit_search_paging_json["entityAudits"][0]
+    unnamed = {
+        **named,
+        "entityId": "unnamed-guid",
+        "eventKey": "unnamed-guid:1",
+        "entityQualifiedName": None,
+        "created": named["created"] + 1,
+    }
+    pages = [[named], [unnamed]] if null_on_page == 2 else [[unnamed], [named]]
+    mock_api_caller._call_api.side_effect = [
+        {"totalCount": 2, "entityAudits": records} for records in pages
+    ] + [{}]
+    client = AuditClient(mock_api_caller)
+    dsl = DSL(
+        query=Bool(filter=[Term(field="entityId", value="some-guid")]),
+        sort=[],
+        size=1,
+        from_=0,
+    )
+
+    results = client.search(criteria=AuditSearchRequest(dsl=dsl), bulk=bulk)
+
+    read = {audit.entity_id: audit.entity_qualified_name for audit in results}
+    assert read == {
+        named["entityId"]: named["entityQualifiedName"],
+        "unnamed-guid": None,
+    }
