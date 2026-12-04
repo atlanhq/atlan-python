@@ -75,7 +75,9 @@ CM_STRING_VS_RICH_TEXT = f"{MODULE_NAME}_STR_RT"
 CM_ATTR_PLAIN_STRING = "Plain String"
 CM_ATTR_RICH_STRING = "Rich String"
 
-DQ_ENUM = f"{MODULE_NAME}_DataQualityType"
+# Atlas accepts an enum name only as a letter followed by letters, numbers,
+# spaces or underscores; the run id carries hyphens, so swap them here.
+DQ_ENUM = f"{MODULE_NAME.replace('-', '_')}_DataQualityType"
 DQ_TYPE_LIST = [
     "Accuracy",
     "Completeness",
@@ -362,6 +364,42 @@ def test_show_as_featured_survives_update(
     assert updated.options
     updated.options.is_locked = False
     client.typedef.update(updated)
+
+
+@pytest.mark.order(after="test_show_as_featured_survives_update")
+def test_connector_scope_survives_fetch_and_update(
+    client: AtlanClient, cm_raci: CustomMetadataDef
+):
+    """The UI scopes an attribute by connector type (options.applicableConnectors);
+    an automation that fetches the set and sends it back unchanged must keep that
+    scope, and any option key this SDK does not model (AICHAT-2192)."""
+    existing = client.custom_metadata_cache.get_custom_metadata_def(name=CM_RACI)
+    assert existing.attribute_defs
+    attr = existing.attribute_defs[0]
+    assert attr.options
+    attr.applicable_connectors = {"postgres"}
+    setattr(attr.options, "futureScopeOption", "kept")
+    response = client.typedef.update(existing)
+    assert response and len(response.custom_metadata_defs) == 1
+    saved = response.custom_metadata_defs[0]
+    assert saved.attribute_defs
+    assert saved.attribute_defs[0].applicable_connectors == {"postgres"}
+
+    # The customer's path: a fresh fetch sent back as-is.
+    fetched = client.typedef.get_by_name(name=saved.name)
+    assert isinstance(fetched, CustomMetadataDef)
+    assert fetched.attribute_defs
+    assert fetched.attribute_defs[0].applicable_connectors == {"postgres"}
+    assert (
+        getattr(fetched.attribute_defs[0].options, "futureScopeOption", None) == "kept"
+    )
+    round_tripped = client.typedef.update(fetched).custom_metadata_defs[0]
+    assert round_tripped.attribute_defs
+    assert round_tripped.attribute_defs[0].applicable_connectors == {"postgres"}
+    assert (
+        getattr(round_tripped.attribute_defs[0].options, "futureScopeOption", None)
+        == "kept"
+    )
 
 
 @pytest.fixture(scope="module")

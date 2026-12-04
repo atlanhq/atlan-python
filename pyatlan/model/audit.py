@@ -196,7 +196,10 @@ class EntityAudit(AtlanObject):
     Detailed entry in the audit log. These objects should be treated as immutable.
     """
 
-    entity_qualified_name: str = Field(description="Unique name of the asset.")
+    entity_qualified_name: Optional[str] = Field(
+        default=None,
+        description="Unique name of the asset, or None when Atlas did not record one.",
+    )
     type_name: str = Field(description="Type of the asset.")
     entity_id: str = Field(description="Unique identifier (GUID) of the asset.")
     timestamp: datetime = Field(
