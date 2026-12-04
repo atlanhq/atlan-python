@@ -519,6 +519,14 @@ class AttributeDef(msgspec.Struct, kw_only=True, rename="camel", omit_defaults=T
         applicable_connections: Union[str, None, msgspec.UnsetType] = msgspec.UNSET
         """Qualified names of connections to restrict the attribute (JSON-encoded)."""
 
+        applicable_connectors: Union[str, None, msgspec.UnsetType] = msgspec.UNSET
+        """Connector type names (e.g. 'postgres') to restrict the attribute (JSON-encoded).
+
+        Set by the property drawer when a whole connector is ticked, so every connection
+        of that connector, including ones created later, gets the attribute. Keep it on a
+        fetch-and-update unless you mean to change the scope.
+        """
+
         applicable_glossaries: Union[str, None, msgspec.UnsetType] = msgspec.UNSET
         """Qualified names of glossaries to restrict the attribute (JSON-encoded)."""
 
@@ -842,6 +850,20 @@ class AttributeDef(msgspec.Struct, kw_only=True, rename="camel", omit_defaults=T
             )
         self.options.applicable_connections = json.dumps(list(connections))
 
+    def get_applicable_connectors(self) -> Set[str]:
+        """Connector type names (e.g. 'postgres') to which the attribute is restricted."""
+        return self._get_option_set("applicable_connectors")
+
+    def set_applicable_connectors(self, connectors: Set[str]) -> None:
+        """Restrict the attribute to every connection of these connector types."""
+        if self.options is None or self.options is msgspec.UNSET:
+            raise ErrorCode.MISSING_OPTIONS.exception_with_parameters()
+        if not isinstance(connectors, set):
+            raise ErrorCode.INVALID_PARAMETER_TYPE.exception_with_parameters(
+                "applicable_connectors", "Set[str]"
+            )
+        self.options.applicable_connectors = json.dumps(list(connectors))
+
     def get_applicable_glossaries(self) -> Set[str]:
         """Qualified names of glossaries to which to restrict the attribute."""
         return self._get_option_set("applicable_glossaries")
@@ -936,6 +958,15 @@ class AttributeDef(msgspec.Struct, kw_only=True, rename="camel", omit_defaults=T
         self.set_applicable_connections(connections)
 
     @property
+    def applicable_connectors(self) -> Set[str]:
+        """Connector type names (e.g. 'postgres') to which the attribute is restricted."""
+        return self.get_applicable_connectors()
+
+    @applicable_connectors.setter
+    def applicable_connectors(self, connectors: Set[str]) -> None:
+        self.set_applicable_connectors(connectors)
+
+    @property
     def applicable_glossaries(self) -> Set[str]:
         """Qualified names of glossaries to which to restrict the attribute."""
         return self.get_applicable_glossaries()
@@ -961,6 +992,7 @@ class AttributeDef(msgspec.Struct, kw_only=True, rename="camel", omit_defaults=T
         multi_valued: bool = False,
         options_name: Optional[str] = None,
         applicable_connections: Optional[Set[str]] = None,
+        applicable_connectors: Optional[Set[str]] = None,
         applicable_asset_types: Optional[Union[Set[str], AssetTypes]] = None,
         applicable_glossaries: Optional[Set[str]] = None,
         applicable_glossary_types: Optional[GlossaryTypes] = None,
@@ -979,6 +1011,8 @@ class AttributeDef(msgspec.Struct, kw_only=True, rename="camel", omit_defaults=T
         :param multi_valued: whether the attribute can have multiple values
         :param options_name: name of the enumeration (if type is OPTIONS)
         :param applicable_connections: connections where this attribute applies
+        :param applicable_connectors: connector types (e.g. "postgres") whose every connection,
+            including ones created later, gets this attribute
         :param applicable_asset_types: asset types where this attribute applies
         :param applicable_glossaries: glossaries where this attribute applies
         :param applicable_glossary_types: glossary types where this attribute applies
@@ -1059,6 +1093,8 @@ class AttributeDef(msgspec.Struct, kw_only=True, rename="camel", omit_defaults=T
         attr_def.set_applicable_connections(
             applicable_connections or _get_all_qualified_names(client, "Connection")
         )
+        if applicable_connectors is not None:
+            attr_def.set_applicable_connectors(applicable_connectors)
         attr_def.set_applicable_glossaries(
             applicable_glossaries or _get_all_qualified_names(client, "AtlasGlossary")
         )
@@ -1074,6 +1110,7 @@ class AttributeDef(msgspec.Struct, kw_only=True, rename="camel", omit_defaults=T
         multi_valued: bool = False,
         options_name: Optional[str] = None,
         applicable_connections: Optional[Set[str]] = None,
+        applicable_connectors: Optional[Set[str]] = None,
         applicable_asset_types: Optional[Union[Set[str], AssetTypes]] = None,
         applicable_glossaries: Optional[Set[str]] = None,
         applicable_glossary_types: Optional[GlossaryTypes] = None,
@@ -1092,6 +1129,8 @@ class AttributeDef(msgspec.Struct, kw_only=True, rename="camel", omit_defaults=T
         :param multi_valued: whether the attribute can have multiple values
         :param options_name: name of the enumeration (if type is OPTIONS)
         :param applicable_connections: connections where this attribute applies
+        :param applicable_connectors: connector types (e.g. "postgres") whose every connection,
+            including ones created later, gets this attribute
         :param applicable_asset_types: asset types where this attribute applies
         :param applicable_glossaries: glossaries where this attribute applies
         :param applicable_glossary_types: glossary types where this attribute applies
@@ -1188,6 +1227,8 @@ class AttributeDef(msgspec.Struct, kw_only=True, rename="camel", omit_defaults=T
         attr_def.set_applicable_connections(
             applicable_connections or await _get_all_qualified_names_async("Connection")
         )
+        if applicable_connectors is not None:
+            attr_def.set_applicable_connectors(applicable_connectors)
         attr_def.set_applicable_glossaries(
             applicable_glossaries
             or await _get_all_qualified_names_async("AtlasGlossary")

@@ -16,7 +16,7 @@ from typing import (
     cast,
 )
 
-from pydantic.v1 import Field, PrivateAttr
+from pydantic.v1 import Extra, Field, PrivateAttr
 
 from pyatlan.errors import ErrorCode
 from pyatlan.model.atlan_image import AtlanImage
@@ -499,6 +499,14 @@ class AttributeDef(AtlanObject):
             "Only assets within one of these connections will have this attribute available. "
             "To further restrict the types of assets within the connections, see applicable_asset_types.",
         )
+        applicable_connectors: Optional[str] = Field(
+            default=None,
+            description="Connector type names (for example 'postgres') to which to restrict the attribute, "
+            "as a JSON-encoded list. Written by the property drawer when a whole connector is ticked: "
+            "every connection of that connector, including ones created later, gets the attribute. "
+            "The drawer also expands it into applicable_connections for readers that ignore it. "
+            "Leave as-is on an update unless you mean to change the scope.",
+        )
         applicable_glossaries: Optional[str] = Field(
             default=None,
             description="Qualified names of glossaries to which to restrict the attribute. "
@@ -555,6 +563,13 @@ class AttributeDef(AtlanObject):
             default=None,
             description="Whether this attribute is shown as featured in the asset profile (True) or not (False).",
         )
+
+        class Config(AtlanObject.Config):
+            # The API grows option keys faster than the SDK models them, and a
+            # fetch-and-update serialises only what the model knows, so every
+            # unmodelled key was silently deleted on the way back (GOV-1194 C6,
+            # AICHAT-2192). Keep whatever the API returns so an update preserves it.
+            extra = Extra.allow
 
         def __setattr__(self, name, value):
             super().__setattr__(name, value)
@@ -704,6 +719,7 @@ class AttributeDef(AtlanObject):
         "applicable_other_asset_types",
         "applicable_entity_types",
         "applicable_connections",
+        "applicable_connectors",
         "applicable_glossaries",
         "applicable_domains",
         "applicable_ai_asset_types",
@@ -888,6 +904,28 @@ class AttributeDef(AtlanObject):
         self.options.applicable_connections = json.dumps(list(connections))
 
     @property
+    def applicable_connectors(self) -> Set[str]:
+        """
+        Connector type names (for example 'postgres') to which to restrict the attribute.
+        Every connection of one of these connectors, including connections created later,
+        will have this attribute available. The property drawer sets this when a whole
+        connector is ticked; keep it on a fetch-and-update unless you mean to change the scope.
+        """
+        if self.options and self.options.applicable_connectors:
+            return set(json.loads(self.options.applicable_connectors))
+        return set()
+
+    @applicable_connectors.setter
+    def applicable_connectors(self, connectors: Set[str]):
+        if self.options is None:
+            raise ErrorCode.MISSING_OPTIONS.exception_with_parameters()
+        if not isinstance(connectors, set):
+            raise ErrorCode.INVALID_PARAMETER_TYPE.exception_with_parameters(
+                "applicable_connectors", "Set[str]"
+            )
+        self.options.applicable_connectors = json.dumps(list(connectors))
+
+    @property
     def applicable_glossaries(self) -> Set[str]:
         """
         Qualified names of glossaries to which to restrict the attribute.
@@ -941,6 +979,7 @@ class AttributeDef(AtlanObject):
         multi_valued: bool = False,
         options_name: Optional[str] = None,
         applicable_connections: Optional[Set[str]] = None,
+        applicable_connectors: Optional[Set[str]] = None,
         applicable_asset_types: Optional[Union[Set[str], AssetTypes]] = None,
         applicable_glossaries: Optional[Set[str]] = None,
         applicable_glossary_types: Optional[GlossaryTypes] = None,
@@ -1016,6 +1055,8 @@ class AttributeDef(AtlanObject):
         attr_def.applicable_connections = (
             applicable_connections or _get_all_qualified_names(client, "Connection")
         )
+        if applicable_connectors is not None:
+            attr_def.applicable_connectors = applicable_connectors
         attr_def.applicable_glossaries = (
             applicable_glossaries or _get_all_qualified_names(client, "AtlasGlossary")
         )
@@ -1031,6 +1072,7 @@ class AttributeDef(AtlanObject):
         multi_valued: bool = False,
         options_name: Optional[str] = None,
         applicable_connections: Optional[Set[str]] = None,
+        applicable_connectors: Optional[Set[str]] = None,
         applicable_asset_types: Optional[Union[Set[str], AssetTypes]] = None,
         applicable_glossaries: Optional[Set[str]] = None,
         applicable_glossary_types: Optional[GlossaryTypes] = None,
@@ -1049,6 +1091,8 @@ class AttributeDef(AtlanObject):
         :param multi_valued: whether the attribute can have multiple values
         :param options_name: name of the enumeration (if type is OPTIONS)
         :param applicable_connections: connections where this attribute applies
+        :param applicable_connectors: connector types (e.g. "postgres") whose every connection,
+            including ones created later, gets this attribute
         :param applicable_asset_types: asset types where this attribute applies
         :param applicable_glossaries: glossaries where this attribute applies
         :param applicable_glossary_types: glossary types where this attribute applies
@@ -1143,6 +1187,8 @@ class AttributeDef(AtlanObject):
         attr_def.applicable_connections = (
             applicable_connections or await _get_all_qualified_names_async("Connection")
         )
+        if applicable_connectors is not None:
+            attr_def.applicable_connectors = applicable_connectors
         attr_def.applicable_glossaries = (
             applicable_glossaries
             or await _get_all_qualified_names_async("AtlasGlossary")

@@ -520,6 +520,8 @@ APPLICABLE_DOMAINS = "applicable_domains"
 
 APPLICABLE_CONNECTIONS = "applicable_connections"
 
+APPLICABLE_CONNECTORS = "applicable_connectors"
+
 APPLICABLE_ENTITY_TYPES = "applicable_entity_types"
 
 APPLICABLE_OTHER_ASSET_TYPES = "applicable_other_asset_types"
