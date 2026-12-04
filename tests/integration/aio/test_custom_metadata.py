@@ -67,7 +67,9 @@ CM_RICH_TEXT = f"{MODULE_NAME}_RICH_TEXT"
 CM_ATTR_RICH_TEXT_CONTENT = "Rich Content"
 CM_ATTR_RICH_TEXT_DESCRIPTION = "Rich Description"
 
-DQ_ENUM = f"{MODULE_NAME}_DataQualityType"
+# Atlas accepts an enum name only as a letter followed by letters, numbers,
+# spaces or underscores; the run id carries hyphens, so swap them here.
+DQ_ENUM = f"{MODULE_NAME.replace('-', '_')}_DataQualityType"
 DQ_TYPE_LIST = [
     "Accuracy",
     "Completeness",
