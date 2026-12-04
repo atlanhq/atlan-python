@@ -75,7 +75,9 @@ CM_STRING_VS_RICH_TEXT = f"{MODULE_NAME}_STR_RT"
 CM_ATTR_PLAIN_STRING = "Plain String"
 CM_ATTR_RICH_STRING = "Rich String"
 
-DQ_ENUM = f"{MODULE_NAME}_DataQualityType"
+# Atlas accepts an enum name only as a letter followed by letters, numbers,
+# spaces or underscores; the run id carries hyphens, so swap them here.
+DQ_ENUM = f"{MODULE_NAME.replace('-', '_')}_DataQualityType"
 DQ_TYPE_LIST = [
     "Accuracy",
     "Completeness",
