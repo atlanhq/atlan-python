@@ -1,3 +1,19 @@
+## 11.10.0 (December 4, 2026)
+
+Two behaviour changes ship here, so this is a minor release rather than the patch originally cut: a custom metadata update no longer drops option keys the SDK did not model, and an audit record may now carry no `entity_qualified_name`.
+
+### New Features
+
+- **Custom metadata scoped by connector type survives a fetch-and-update**: the property drawer scopes an attribute to a connector type (`options.applicableConnectors`, a JSON-encoded list such as `["postgres"]`) so every connection of that connector, including ones created later, gets the attribute. Neither SDK model knew the key, and `TypeDefClient.update` serialises only what the model knows, so `client.typedef.update(client.typedef.get_by_name(...))` sent the set back without its scope; a nightly automation would have removed what admins set in the UI. `AttributeDef.Options` in `pyatlan` and `pyatlan_v9` now carries `applicable_connectors`, with the same `Set[str]` property, setter and `create()` / `creator()` keyword the other `applicable_*` scopes have. The legacy model additionally keeps any option key it does not model (`Extra.allow` on `AttributeDef.Options`), so the next key the API grows survives an update too; the msgspec model has no equivalent hook and gets the field only. Callers that never touched these options see no change: an unset field stays off the wire. (AICHAT-2192)
+
+### Bug Fixes
+
+- **Audit search no longer fails on a record with no `entityQualifiedName`**: Atlas writes a null name whenever the audited entity carries no `qualifiedName` attribute (custom metadata updates, mostly). `EntityAudit.entity_qualified_name` was a required string and a page is parsed in one go, so one such record failed the whole page with `ATLAN-PYTHON-400-019`, and a caller paging through audit search could not get past it. The field is now `Optional[str]` in `pyatlan` and `pyatlan_v9`. Behaviour change: code that assumed the field is always a string can now see `None`; every response that parsed before still parses. (CONNECT-3885)
+
+### Dependencies
+
+- **httpx 0.29 is allowed on Python 3.10 and above**: the pin was `httpx~=0.28.1` for every Python, and httpx 0.29.0 requires Python 3.10, so no package depending on pyatlan could move to it — `atlan-application-sdk` could not lock `httpx>=0.29.0,<0.30.0` against `pyatlan>=11.9.0`. The pin is now split by Python version, the pattern already used for tenacity, authlib and msgspec: `httpx~=0.28.1` below 3.10 and `httpx~=0.29.0` from 3.10. Nothing in pyatlan's own behaviour changes; httpx 0.29.0 raises its minimum Python and adds a `FunctionAuth` export, and removes or deprecates nothing. (BLDX-1571)
+
 ## 11.9.0 (November 27, 2026)
 
 One change, and it alters what every app builder stores on a credential, so it ships as a minor release rather than a patch.
