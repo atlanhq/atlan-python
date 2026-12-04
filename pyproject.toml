@@ -37,7 +37,7 @@ dependencies = [
     "lazy-loader~=0.5",
     "nanoid~=2.0.0",
     "pytz~=2026.2",
-    "python-dateutil~=2.9.0.post0",
+    "python-dateutil>=2.9.0.post0,<5",
     "PyYAML~=6.0.3",
     # httpx 0.29.0+ requires py3.10; keep the last 3.9-compatible on 3.9 (BLDX-1571)
     "httpx~=0.28.1; python_version < '3.10'",
