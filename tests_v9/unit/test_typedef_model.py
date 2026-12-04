@@ -44,6 +44,7 @@ from tests.unit.constants import (
     APPLICABLE_AI_ASSET_TYPES,
     APPLICABLE_ASSET_TYPES,
     APPLICABLE_CONNECTIONS,
+    APPLICABLE_CONNECTORS,
     APPLICABLE_DOMAIN_TYPES,
     APPLICABLE_DOMAINS,
     APPLICABLE_ENTITY_TYPES,
@@ -457,6 +458,7 @@ class TestAttributeDef:
             (APPLICABLE_OTHER_ASSET_TYPES, {random.choice(list(_all_other_types))}),
             (APPLICABLE_ENTITY_TYPES, {"Asset"}),
             (APPLICABLE_CONNECTIONS, {"default/snowflake/1699268171"}),
+            (APPLICABLE_CONNECTORS, {"postgres", "snowflake"}),
             (APPLICABLE_GLOSSARIES, {"8Jdg4PdxcURBBNDt2RZD3"}),
             (APPLICABLE_DOMAINS, {"default/domain/uuBI8WSqeom1PXs7oo20L/super"}),
         ],
@@ -470,6 +472,36 @@ class TestAttributeDef:
         options = sut.options
         assert getattr(options, attribute) == json.dumps(list(value))
 
+    def test_fetch_and_update_keeps_connector_scope(self):
+        """A typedef fetched from the API and sent back unchanged must keep the
+        connector-type scope the UI saved (AICHAT-2192)."""
+        fetched = {
+            "category": "BUSINESS_METADATA",
+            "name": "scoped",
+            "displayName": "Scoped",
+            "attributeDefs": [
+                {
+                    "name": "attr1",
+                    "displayName": "Attr 1",
+                    "typeName": "string",
+                    "options": {
+                        "customMetadataVersion": "v2",
+                        "primitiveType": "string",
+                        "applicableConnections": '["default/postgres/123"]',
+                        "applicableConnectors": '["postgres"]',
+                    },
+                }
+            ],
+        }
+        cm = msgspec.convert(fetched, CustomMetadataDef, strict=False)
+        attr = cm.attribute_defs[0]
+        assert attr.applicable_connectors == {"postgres"}
+
+        sent = msgspec.to_builtins(cm)
+        options = sent["attributeDefs"][0]["options"]
+        assert options["applicableConnectors"] == '["postgres"]'
+        assert options["applicableConnections"] == '["default/postgres/123"]'
+
     def test_attribute_create_with_limited_applicability(self, client: AtlanClient):
         """Test creating AttributeDef with limited applicability kwargs."""
         applicable_kwargs = dict(
@@ -482,6 +514,7 @@ class TestAttributeDef:
                 "default/snowflake/1699268171",
                 "default/snowflake/16992681799",
             },
+            applicable_connectors={"postgres"},
             applicable_domains={"default/domain/uuBI8WSqeom1PXs7oo20L/super"},
             applicable_ai_asset_types={"AIModel", "AIApplication"},
         )
