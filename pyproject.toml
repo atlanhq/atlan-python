@@ -43,8 +43,13 @@ dependencies = [
     "httpx~=0.28.1",
     "httpx-retries~=0.4.6; python_version < '3.10'",
     "httpx-retries~=0.6.0; python_version >= '3.10'",
-    "authlib~=1.6.9; python_version < '3.10'",
-    "authlib~=1.7.2; python_version >= '3.10'",
+    # Security backport (10.0.1): authlib 1.7.2 carries 9 CVEs, several high
+    # (CVE-2026-96760, -114614..-114620, -116672). 1.9.1 clears all of them but
+    # needs Python >= 3.10, so 3.9 takes 1.6.12 — the newest 3.9-compatible
+    # release, which still carries four of them and cannot be fixed while this
+    # package supports 3.9.
+    "authlib~=1.6.12; python_version < '3.10'",
+    "authlib~=1.9.1; python_version >= '3.10'",
     "msgspec~=0.20.0; python_version < '3.10'",
     "msgspec~=0.21.1; python_version >= '3.10'",
 ]

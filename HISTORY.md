@@ -1,3 +1,9 @@
+## 10.0.1 (December 8, 2026)
+
+### Security
+
+- **`authlib` raised to 1.9.1 on Python 3.10+**: the previous pin (1.7.2) carries nine advisories, several rated high — CVE-2026-96760, CVE-2026-114614 through CVE-2026-114620, and CVE-2026-116672. 1.9.1 clears all of them. Python 3.9 moves to 1.6.12, the newest release it can take; the remaining advisories there have no 3.9-compatible fix.
+
 ## 10.0.0 (August 13, 2026)
 
 ### New Features
