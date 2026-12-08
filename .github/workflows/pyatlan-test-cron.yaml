@@ -29,6 +29,19 @@ jobs:
       - name: QA checks (ruff-format, ruff-lint, mypy)
         run: uv run ./qa-checks
 
+      # Tenants are VPN-only: route the runner through Twingate before any tenant call (FND-5599).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: atlanhq/application-sdk
+          ref: main
+          path: .sdk-entrypoint
+          sparse-checkout: .github/actions/twingate-connect
+      - name: Connect to Twingate
+        timeout-minutes: 8
+        uses: ./.sdk-entrypoint/.github/actions/twingate-connect
+        with:
+          service-key: ${{ secrets.TWINGATE_SHARED_KEY }}
+          mothership-url: ${{ secrets.ATLAN_BASE_URL }}
       - name: Test with pytest
         env: # Or as an environment variable
           ATLAN_API_KEY: ${{ secrets.ATLAN_API_KEY }}

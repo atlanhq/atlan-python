@@ -12,7 +12,7 @@ on:
 
 jobs:
   check-code-changes:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       has-code-changes: ${{ steps.filter.outputs.has-code-changes }}
     steps:
@@ -50,7 +50,7 @@ jobs:
   vulnerability-scan:
     needs: [check-code-changes]
     if: needs.check-code-changes.outputs.has-code-changes == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       matrix:
         # Specify version as a string
@@ -69,22 +69,48 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v7
 
-      - uses: pypa/gh-action-pip-audit@v1.1.0
-        with:
+      - name: Compose the audit ignore list
+        run: |
+          {
+            echo 'AUDIT_IGNORE<<IGNORE_EOF'
             # Since we used pytest for dev
             # ("py" -> library is in maintenance mode)
             # We can ignore this vulnerability here
             # Reference: https://github.com/pytest-dev/py
-            ignore-vulns: |
-              PYSEC-2022-42969
-              GHSA-48p4-8xcf-vxj5
-              GHSA-pq67-6m6q-mj2v
+            echo 'PYSEC-2022-42969'
+            echo 'GHSA-48p4-8xcf-vxj5'
+            echo 'GHSA-pq67-6m6q-mj2v'
+            # anyio fixes both of these from 4.14.2, which needs Python >= 3.10.
+            # This package still supports >= 3.9.1, so 3.9 is pinned to 4.12.1
+            # and cannot take the fix. Drop these two when 3.9 support goes.
+            if [ "${{ matrix.python-version }}" = "3.9" ]; then
+              echo 'GHSA-5p39-cfhj-2xmp'
+              echo 'GHSA-82r6-8w77-94w6'
+              # authlib fixes these from 1.8.0-1.9.1, which need Python >= 3.10.
+              # 3.9 is pinned to 1.6.12 and cannot take the fixes. Drop these
+              # when 3.9 support goes.
+              echo 'PYSEC-2026-4354'
+              echo 'PYSEC-2026-4355'
+              echo 'PYSEC-2026-4356'
+              echo 'PYSEC-2026-4357'
+              echo 'PYSEC-2026-4358'
+              echo 'PYSEC-2026-4359'
+              echo 'PYSEC-2026-4360'
+              echo 'GHSA-6v38-4h7w-rj9h'
+              echo 'GHSA-c73q-w75p-j82v'
+            fi
+            echo 'IGNORE_EOF'
+          } >> "$GITHUB_ENV"
+
+      - uses: pypa/gh-action-pip-audit@v1.1.0
+        with:
+            ignore-vulns: ${{ env.AUDIT_IGNORE }}
             summary: true
             vulnerability-service: osv
             inputs: .
 
   check-aio-changes:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       run-async-tests: ${{ steps.check-conditions.outputs.run-async-tests }}
     steps:
@@ -117,7 +143,7 @@ jobs:
           fi
 
   check-v9-integration-label:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       run-v9-integration: ${{ steps.check-label.outputs.run-v9-integration }}
     steps:
@@ -141,7 +167,7 @@ jobs:
   qa-checks-and-unit-tests:
     needs: [check-code-changes, vulnerability-scan]
     if: needs.check-code-changes.outputs.has-code-changes == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       files: ${{ steps.distribute-integration-test-files.outputs.files }}
       aio-files: ${{ steps.distribute-aio-test-files.outputs.aio-files }}
@@ -203,7 +229,7 @@ jobs:
   integration-tests:
     needs: [check-code-changes, vulnerability-scan, qa-checks-and-unit-tests]
     if: needs.check-code-changes.outputs.has-code-changes == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -228,6 +254,19 @@ jobs:
       - name: Install dependencies
         run: uv sync --group dev
 
+      # Tenants are VPN-only: route the runner through Twingate before any tenant call (FND-5599).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: atlanhq/application-sdk
+          ref: main
+          path: .sdk-entrypoint
+          sparse-checkout: .github/actions/twingate-connect
+      - name: Connect to Twingate
+        timeout-minutes: 8
+        uses: ./.sdk-entrypoint/.github/actions/twingate-connect
+        with:
+          service-key: ${{ secrets.TWINGATE_SHARED_KEY }}
+          mothership-url: ${{ secrets.ATLAN_BASE_URL }}
       - name: Run integration tests
         env: # Test tenant environment variables
           ATLAN_API_KEY: ${{ secrets.ATLAN_API_KEY }}
@@ -243,7 +282,7 @@ jobs:
 
   async-integration-tests:
     needs: [check-code-changes, vulnerability-scan, qa-checks-and-unit-tests, check-aio-changes]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # Only run if code changed AND (AIO changes detected or manual trigger)
     if: needs.check-code-changes.outputs.has-code-changes == 'true' && needs.check-aio-changes.outputs.run-async-tests == 'true'
     strategy:
@@ -270,6 +309,19 @@ jobs:
       - name: Install dependencies
         run: uv sync --group dev
 
+      # Tenants are VPN-only: route the runner through Twingate before any tenant call (FND-5599).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: atlanhq/application-sdk
+          ref: main
+          path: .sdk-entrypoint
+          sparse-checkout: .github/actions/twingate-connect
+      - name: Connect to Twingate
+        timeout-minutes: 8
+        uses: ./.sdk-entrypoint/.github/actions/twingate-connect
+        with:
+          service-key: ${{ secrets.TWINGATE_SHARED_KEY }}
+          mothership-url: ${{ secrets.ATLAN_BASE_URL }}
       - name: Run async integration tests
         env: # Test tenant environment variables
           ATLAN_API_KEY: ${{ secrets.ATLAN_API_KEY }}
@@ -289,7 +341,7 @@ jobs:
   v9-qa-checks-and-unit-tests:
     needs: [check-code-changes, vulnerability-scan]
     if: needs.check-code-changes.outputs.has-code-changes == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       matrix:
         python-version: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14"]
@@ -323,7 +375,7 @@ jobs:
     if: >-
       needs.check-code-changes.outputs.has-code-changes == 'true' &&
       needs.check-v9-integration-label.outputs.run-v9-integration == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       v9-files: ${{ steps.distribute-v9-files.outputs.v9-files }}
       v9-aio-files: ${{ steps.distribute-v9-aio-files.outputs.v9-aio-files }}
@@ -363,7 +415,7 @@ jobs:
   v9-integration-tests:
     needs: [v9-prepare-integration-tests]
     if: needs.v9-prepare-integration-tests.outputs.v9-files != '[]'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -386,6 +438,19 @@ jobs:
       - name: Install dependencies
         run: uv sync --group dev
 
+      # Tenants are VPN-only: route the runner through Twingate before any tenant call (FND-5599).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: atlanhq/application-sdk
+          ref: main
+          path: .sdk-entrypoint
+          sparse-checkout: .github/actions/twingate-connect
+      - name: Connect to Twingate
+        timeout-minutes: 8
+        uses: ./.sdk-entrypoint/.github/actions/twingate-connect
+        with:
+          service-key: ${{ secrets.TWINGATE_SHARED_KEY }}
+          mothership-url: ${{ secrets.ATLAN_BASE_URL }}
       - name: Run v9 integration test
         env:
           ATLAN_API_KEY: ${{ secrets.ATLAN_API_KEY }}
@@ -399,7 +464,7 @@ jobs:
   v9-async-integration-tests:
     needs: [v9-prepare-integration-tests]
     if: needs.v9-prepare-integration-tests.outputs.v9-aio-files != '[]'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -422,6 +487,19 @@ jobs:
       - name: Install dependencies
         run: uv sync --group dev
 
+      # Tenants are VPN-only: route the runner through Twingate before any tenant call (FND-5599).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: atlanhq/application-sdk
+          ref: main
+          path: .sdk-entrypoint
+          sparse-checkout: .github/actions/twingate-connect
+      - name: Connect to Twingate
+        timeout-minutes: 8
+        uses: ./.sdk-entrypoint/.github/actions/twingate-connect
+        with:
+          service-key: ${{ secrets.TWINGATE_SHARED_KEY }}
+          mothership-url: ${{ secrets.ATLAN_BASE_URL }}
       - name: Run v9 async integration test
         env:
           ATLAN_API_KEY: ${{ secrets.ATLAN_API_KEY }}

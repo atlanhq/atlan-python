@@ -28,25 +28,35 @@ classifiers = [
 ]
 requires-python = ">=3.9.1"
 dependencies = [
-    "pydantic~=2.13.4",
+    "pydantic~=2.13.4; python_version < '3.10'",
+    "pydantic~=2.14.2; python_version >= '3.10'",
     "jinja2~=3.1.6",
     # tenacity 9.1.3+ requires py3.10; keep the last 3.9-compatible on 3.9 (BLDX-1571)
     "tenacity~=9.1.2; python_version < '3.10'",
-    "tenacity~=9.1.4; python_version >= '3.10'",
+    "tenacity~=9.2.1; python_version >= '3.10'",
     "lazy-loader~=0.5",
     "nanoid~=2.0.0",
     "pytz~=2026.2",
+    # python-dateutil 3.0/4.0 require py3.11; this package supports >= 3.9.1, so
+    # 2.9.0.post0 is the newest adoptable release.
     "python-dateutil~=2.9.0.post0",
     "PyYAML~=6.0.3",
-    # httpx 0.28.1 is the latest stable (1.0 is still dev-only and drops py3.9);
-    # when 1.0 GA lands, adopt via the same marker-split pattern (BLDX-1571).
-    "httpx~=0.28.1",
+    # httpx 0.29.0+ requires py3.10; keep the last 3.9-compatible on 3.9 (BLDX-1571).
+    # When 1.0 GA lands, adopt via the same marker-split pattern.
+    "httpx~=0.28.1; python_version < '3.10'",
+    "httpx~=0.29.0; python_version >= '3.10'",
     "httpx-retries~=0.4.6; python_version < '3.10'",
     "httpx-retries~=0.6.0; python_version >= '3.10'",
-    "authlib~=1.6.9; python_version < '3.10'",
-    "authlib~=1.7.2; python_version >= '3.10'",
+    # Security backport (10.0.1): authlib 1.7.2 carries 9 CVEs, several high
+    # (CVE-2026-96760, -114614..-114620, -116672). 1.9.1 clears all of them but
+    # needs Python >= 3.10, so 3.9 takes 1.6.12 — the newest 3.9-compatible
+    # release, which still carries four of them and cannot be fixed while this
+    # package supports 3.9.
+    "authlib~=1.6.12; python_version < '3.10'",
+    "authlib~=1.9.1; python_version >= '3.10'",
+    # msgspec 0.22+ requires py3.10; keep the last 3.9-compatible on 3.9 (BLDX-1571)
     "msgspec~=0.20.0; python_version < '3.10'",
-    "msgspec~=0.21.1; python_version >= '3.10'",
+    "msgspec~=0.23.0; python_version >= '3.10'",
 ]
 
 [project.urls]
@@ -103,12 +113,13 @@ docs = [
     # mkdocstrings 1.x is a major (config-format changes) and the docs build is
     # not exercised by unit tests — bump separately with a verified docs build.
     "mkdocstrings[python]~=0.29.1",
-    "pydantic~=2.13.4",
+    "pydantic~=2.13.4; python_version < '3.10'",
+    "pydantic~=2.14.2; python_version >= '3.10'",
     "jinja2~=3.1.6",
     "networkx~=3.2.1; python_version < '3.11'",
     "networkx~=3.6.1; python_version >= '3.11'",
     "tenacity~=9.1.2; python_version < '3.10'",
-    "tenacity~=9.1.4; python_version >= '3.10'",
+    "tenacity~=9.2.1; python_version >= '3.10'",
 ]
 
 [tool.setuptools.packages.find]
@@ -152,7 +163,27 @@ filterwarnings = [
 
 [tool.uv]
 environments = ["python_version >= '3.9' and python_version < '3.15' and platform_python_implementation == 'CPython'"]
-constraint-dependencies = ["cryptography>=48.0.1"]
+constraint-dependencies = [
+    # cryptography >= 50.0.0 clears CVE-2026-69247 (PKCS#7 Bleichenbacher
+    # oracle); 49.0.0 was the floor 10.0.0 shipped. Matches 11.x.
+    "cryptography>=50.0.0",
+    # Routine floors on transitive packages, backported from 11.x.
+    "certifi>=2026.10.19",
+    "idna>=3.15,<4",
+    "pymdown-extensions>=10.21.3,<11",
+]
+
+# Pin PyPI as the project index so uv.lock records pypi.org URLs, not the
+# machine-wide Endor firewall proxy (factory.endorlabs.com) that laptops default
+# to. A project-level index takes precedence over the machine default for every
+# uv command (lock/sync/add/...), which keeps the committed lockfile portable --
+# otherwise CI, which has no laptop proxy credentials, 401s on the proxy URLs.
+# Per the Security team's rollout guidance (2026-09-11); Endor still scans deps
+# via the GitHub dependency check, not the index.
+[[tool.uv.index]]
+name = "pypi"
+url = "https://pypi.org/simple"
+default = true
 
 [tool.poe.tasks]
 snyk-requirements = "uv export --all-extras --no-hashes > snyk-requirements.txt"

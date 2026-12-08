@@ -1,3 +1,13 @@
+## 10.0.1 (December 8, 2026)
+
+### Security
+
+- **`authlib` raised to 1.9.1 on Python 3.10+**: the previous pin (1.7.2) carries nine advisories, several rated high — CVE-2026-96760, CVE-2026-114614 through CVE-2026-114620, and CVE-2026-116672. 1.9.1 clears all of them. Python 3.9 moves to 1.6.12, the newest release it can take; the remaining advisories there have no 3.9-compatible fix.
+
+### Dependencies
+
+- **Brought in line with 11.x on Python 3.10+**: `httpx` 0.29.0, `pydantic` 2.14.2, `msgspec` 0.23.0 and `tenacity` 9.2.1. Python 3.9 keeps the newest release it can take for each. `python-dateutil` stays at 2.9.0.post0 — 3.0 and 4.0 both require Python 3.11.
+
 ## 10.0.0 (August 13, 2026)
 
 ### New Features
