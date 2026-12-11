@@ -86,6 +86,9 @@ class RelatedDataQualityRule(RelatedDataQuality):
     dq_rule_latest_result: Union[str, None, UnsetType] = UNSET
     """Latest result of the rule."""
 
+    dq_rule_latest_run_error_message: Union[str, None, UnsetType] = UNSET
+    """Why the latest run errored out, as the source reported it. Set only when ruleLatestResult is "ERROR"."""
+
     dq_rule_latest_result_computed_at: Union[int, None, UnsetType] = UNSET
     """Time (epoch) at which the latest rule result was evaluated."""
 
