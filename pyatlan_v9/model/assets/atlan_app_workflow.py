@@ -84,6 +84,7 @@ class AtlanAppWorkflow(Asset):
     ATLAN_APP_WORKFLOW_AGENT_NAME: ClassVar[Any] = None
     ATLAN_APP_WORKFLOW_DEPLOYMENT_NAME: ClassVar[Any] = None
     ATLAN_APP_WORKFLOW_RUNTIME_MODE: ClassVar[Any] = None
+    ATLAN_APP_WORKFLOW_PRIVATE_LINK_ID: ClassVar[Any] = None
     ATLAN_APP_QUALIFIED_NAME: ClassVar[Any] = None
     ATLAN_APP_NAME: ClassVar[Any] = None
     ATLAN_APP_METADATA: ClassVar[Any] = None
@@ -160,6 +161,9 @@ class AtlanAppWorkflow(Asset):
 
     atlan_app_workflow_runtime_mode: Union[str, None, UnsetType] = UNSET
     """Execution runtime for this workflow's runs (SDR or DIRECT). Set at workflow save and constant across the workflow's runs."""
+
+    atlan_app_workflow_private_link_id: Union[str, None, UnsetType] = UNSET
+    """Id of the private link (PrivateLink asset id, the 7-character part of its qualifiedName default/private-link/{id}) this workflow connects through. Empty when the workflow does not use a private link."""
 
     atlan_app_qualified_name: Union[str, None, UnsetType] = UNSET
     """Qualified name of the Atlan application this asset belongs to."""
@@ -469,6 +473,9 @@ class AtlanAppWorkflowAttributes(AssetAttributes):
     atlan_app_workflow_runtime_mode: Union[str, None, UnsetType] = UNSET
     """Execution runtime for this workflow's runs (SDR or DIRECT). Set at workflow save and constant across the workflow's runs."""
 
+    atlan_app_workflow_private_link_id: Union[str, None, UnsetType] = UNSET
+    """Id of the private link (PrivateLink asset id, the 7-character part of its qualifiedName default/private-link/{id}) this workflow connects through. Empty when the workflow does not use a private link."""
+
     atlan_app_qualified_name: Union[str, None, UnsetType] = UNSET
     """Qualified name of the Atlan application this asset belongs to."""
 
@@ -693,6 +700,7 @@ def _populate_atlan_app_workflow_attrs(
     attrs.atlan_app_workflow_agent_name = obj.atlan_app_workflow_agent_name
     attrs.atlan_app_workflow_deployment_name = obj.atlan_app_workflow_deployment_name
     attrs.atlan_app_workflow_runtime_mode = obj.atlan_app_workflow_runtime_mode
+    attrs.atlan_app_workflow_private_link_id = obj.atlan_app_workflow_private_link_id
     attrs.atlan_app_qualified_name = obj.atlan_app_qualified_name
     attrs.atlan_app_name = obj.atlan_app_name
     attrs.atlan_app_metadata = obj.atlan_app_metadata
@@ -718,6 +726,9 @@ def _extract_atlan_app_workflow_attrs(attrs: AtlanAppWorkflowAttributes) -> dict
         attrs.atlan_app_workflow_deployment_name
     )
     result["atlan_app_workflow_runtime_mode"] = attrs.atlan_app_workflow_runtime_mode
+    result["atlan_app_workflow_private_link_id"] = (
+        attrs.atlan_app_workflow_private_link_id
+    )
     result["atlan_app_qualified_name"] = attrs.atlan_app_qualified_name
     result["atlan_app_name"] = attrs.atlan_app_name
     result["atlan_app_metadata"] = attrs.atlan_app_metadata
@@ -878,6 +889,9 @@ AtlanAppWorkflow.ATLAN_APP_WORKFLOW_DEPLOYMENT_NAME = KeywordField(
 )
 AtlanAppWorkflow.ATLAN_APP_WORKFLOW_RUNTIME_MODE = KeywordField(
     "atlanAppWorkflowRuntimeMode", "atlanAppWorkflowRuntimeMode"
+)
+AtlanAppWorkflow.ATLAN_APP_WORKFLOW_PRIVATE_LINK_ID = KeywordField(
+    "atlanAppWorkflowPrivateLinkId", "atlanAppWorkflowPrivateLinkId"
 )
 AtlanAppWorkflow.ATLAN_APP_QUALIFIED_NAME = KeywordField(
     "atlanAppQualifiedName", "atlanAppQualifiedName"

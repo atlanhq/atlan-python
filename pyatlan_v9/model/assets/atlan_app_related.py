@@ -190,6 +190,9 @@ class RelatedAtlanAppWorkflow(RelatedAtlanApp):
     atlan_app_workflow_runtime_mode: Union[str, None, UnsetType] = UNSET
     """Execution runtime for this workflow's runs (SDR or DIRECT). Set at workflow save and constant across the workflow's runs."""
 
+    atlan_app_workflow_private_link_id: Union[str, None, UnsetType] = UNSET
+    """Id of the private link (PrivateLink asset id, the 7-character part of its qualifiedName default/private-link/{id}) this workflow connects through. Empty when the workflow does not use a private link."""
+
     def __post_init__(self) -> None:
         RelatedReferenceable.__post_init__(self)
         if self.type_name is UNSET:
