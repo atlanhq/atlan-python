@@ -1,0 +1,353 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Atlan Pte. Ltd.
+"""Dynamic (ABAC) metadata policies.
+
+The shapes asserted here were taken from policies the product itself saved —
+both UI-authored and script-authored — with tenant values replaced by
+placeholders. Atlas drops a rule it does not understand without complaining,
+so a policy that is subtly wrong looks saved and covers nothing: these tests
+exist to keep the generated shape identical to the one the product writes.
+"""
+
+import json
+from unittest.mock import Mock
+
+import pytest
+
+from pyatlan.errors import InvalidRequestError
+from pyatlan.model.dynamic_policy import (
+    DYNAMIC_METADATA_ACTIONS,
+    DynamicPolicyAttribute,
+    DynamicPolicyOperator,
+    DynamicPolicyRule,
+    build_policy_filter_criteria,
+    parse_policy_filter_criteria,
+    validate_metadata_actions,
+)
+from pyatlan.model.enums import PersonaMetadataAction
+
+CONNECTION = "default/snowflake/1234567890"
+TAG_DISPLAY = "PII"
+TAG_INTERNAL = "aBcDeFgHiJkLmNoPqRsTuV"
+
+
+def _client_with_tag() -> Mock:
+    client = Mock()
+    client.atlan_tag_cache.get_id_for_name.return_value = TAG_INTERNAL
+    return client
+
+
+def _types_rule() -> DynamicPolicyRule:
+    return DynamicPolicyRule(
+        attribute=DynamicPolicyAttribute.ASSET_TYPE,
+        operator=DynamicPolicyOperator.EQ,
+        value=["Database", "View"],
+    )
+
+
+class TestTheEntityTreeAtlasEnforces:
+    def test_rules_sit_under_a_connection_scope(self):
+        entity = json.loads(
+            build_policy_filter_criteria(
+                [_types_rule()], connection_qualified_name=CONNECTION
+            )
+        )["entity"]
+
+        assert entity == {
+            "condition": "AND",
+            "criterion": [
+                {
+                    "attributeName": "connectionQualifiedName",
+                    "attributeValue": CONNECTION,
+                    "operator": "EQUALS",
+                },
+                {
+                    "condition": "OR",
+                    "criterion": [
+                        {
+                            "attributeName": "__typeName.keyword",
+                            "attributeValue": ["Database", "View"],
+                            "operator": "IN",
+                        }
+                    ],
+                },
+            ],
+        }
+
+    def test_no_connection_spans_them_all(self):
+        entity = json.loads(build_policy_filter_criteria([_types_rule()]))["entity"]
+        assert entity["criterion"][0] == {
+            "attributeName": "connectionQualifiedName",
+            "attributeValue": "default/",
+            "operator": "STARTS_WITH",
+        }
+
+    def test_match_all_switches_the_group_condition(self):
+        criteria = json.loads(
+            build_policy_filter_criteria([_types_rule()], match_any=False)
+        )
+        assert criteria["entity"]["criterion"][1]["condition"] == "AND"
+        assert criteria["filterSchema"]["condition"] == "AND"
+
+    def test_a_domain_rule_is_stored_under_its_backend_name(self):
+        rule = DynamicPolicyRule(
+            attribute=DynamicPolicyAttribute.DOMAINS,
+            operator=DynamicPolicyOperator.EQ,
+            value=["d-1", "d-2"],
+        )
+        group = json.loads(build_policy_filter_criteria([rule]))["entity"]["criterion"][
+            1
+        ]
+        assert group["criterion"][0]["attributeName"] == "domainGUIDs"
+
+    def test_a_tag_rule_carries_the_internal_name(self):
+        rule = DynamicPolicyRule(
+            attribute=DynamicPolicyAttribute.TAGS,
+            operator=DynamicPolicyOperator.NEQ,
+            value=[TAG_DISPLAY],
+        )
+        criteria = json.loads(
+            build_policy_filter_criteria([rule], client=_client_with_tag())
+        )
+        criterion = criteria["entity"]["criterion"][1]["criterion"][0]
+        assert criterion == {
+            "attributeName": "__traitNames",
+            "attributeValue": [
+                {"tagValues": [], "name": TAG_INTERNAL, "displayName": TAG_DISPLAY}
+            ],
+            "operator": "NOT_IN",
+        }
+
+
+class TestTheFilterSchemaTheUiEdits:
+    def test_it_mirrors_the_rules(self):
+        schema = json.loads(build_policy_filter_criteria([_types_rule()]))[
+            "filterSchema"
+        ]
+        assert schema == {
+            "condition": "OR",
+            "isGroupLocked": False,
+            "rules": [
+                {
+                    "key": "__typeName.keyword",
+                    "operator": "eq",
+                    "value": ["Database", "View"],
+                    "isLocked": False,
+                    "isMuted": False,
+                    "label": "Asset type",
+                }
+            ],
+        }
+
+    def test_tags_are_wrapped_as_classifications(self):
+        rule = DynamicPolicyRule(
+            attribute=DynamicPolicyAttribute.TAGS,
+            operator=DynamicPolicyOperator.NEQ,
+            value=[TAG_DISPLAY],
+        )
+        schema = json.loads(
+            build_policy_filter_criteria([rule], client=_client_with_tag())
+        )["filterSchema"]
+        assert schema["rules"][0]["value"] == {
+            "classifications": [
+                {"tagValues": [], "name": TAG_INTERNAL, "displayName": TAG_DISPLAY}
+            ]
+        }
+        assert schema["rules"][0]["label"] == "Tags"
+
+    def test_config_is_never_written(self):
+        criteria = json.loads(build_policy_filter_criteria([_types_rule()]))
+        assert set(criteria) == {"entity", "filterSchema"}
+
+
+class TestRefusingWhatAtlasWouldDropSilently:
+    def test_a_wildcard_asset_type_is_refused(self):
+        with pytest.raises(InvalidRequestError, match="concrete type names"):
+            DynamicPolicyRule(
+                attribute=DynamicPolicyAttribute.ASSET_TYPE,
+                operator=DynamicPolicyOperator.EQ,
+                value=["Table*"],
+            )
+
+    def test_an_operator_the_attribute_does_not_take_is_refused(self):
+        with pytest.raises(InvalidRequestError, match="operator for __typeName"):
+            DynamicPolicyRule(
+                attribute=DynamicPolicyAttribute.ASSET_TYPE,
+                operator=DynamicPolicyOperator.STARTS_WITH,
+                value=["Table"],
+            )
+
+    def test_a_set_attribute_needs_a_list(self):
+        with pytest.raises(InvalidRequestError, match="non-empty list"):
+            DynamicPolicyRule(
+                attribute=DynamicPolicyAttribute.ASSET_TYPE,
+                operator=DynamicPolicyOperator.EQ,
+                value="Table",
+            )
+
+    def test_a_text_attribute_needs_a_string(self):
+        with pytest.raises(InvalidRequestError, match="non-empty string"):
+            DynamicPolicyRule(
+                attribute=DynamicPolicyAttribute.SCHEMA_QUALIFIED_NAME,
+                operator=DynamicPolicyOperator.STARTS_WITH,
+                value=["a"],
+            )
+
+    def test_no_rules_is_refused(self):
+        with pytest.raises(InvalidRequestError, match="at least one"):
+            build_policy_filter_criteria([])
+
+    def test_a_tag_rule_without_a_client_is_refused(self):
+        rule = DynamicPolicyRule(
+            attribute=DynamicPolicyAttribute.TAGS,
+            operator=DynamicPolicyOperator.EQ,
+            value=[TAG_DISPLAY],
+        )
+        with pytest.raises(InvalidRequestError, match="resolve tag names"):
+            build_policy_filter_criteria([rule])
+
+    def test_an_unknown_tag_is_refused(self):
+        client = Mock()
+        client.atlan_tag_cache.get_id_for_name.return_value = None
+        rule = DynamicPolicyRule(
+            attribute=DynamicPolicyAttribute.TAGS,
+            operator=DynamicPolicyOperator.EQ,
+            value=["NoSuchTag"],
+        )
+        with pytest.raises(InvalidRequestError, match="tags that exist"):
+            build_policy_filter_criteria([rule], client=client)
+
+
+class TestActionsAtlasAccepts:
+    def test_the_ten_metadata_actions_pass(self):
+        assert len(DYNAMIC_METADATA_ACTIONS) == 10
+        validate_metadata_actions(set(DYNAMIC_METADATA_ACTIONS))
+
+    def test_a_data_quality_action_is_refused(self):
+        """PersonaMetadataAction carries DQ actions too; Atlas rejects them on
+        a metadata policy, so they are refused rather than silently saved."""
+        with pytest.raises(InvalidRequestError, match="persona-dq-read"):
+            validate_metadata_actions({PersonaMetadataAction.DQ_READ})
+
+    def test_no_actions_is_refused(self):
+        with pytest.raises(InvalidRequestError, match="at least one"):
+            validate_metadata_actions(set())
+
+
+class TestReadingAPolicyBack:
+    def test_what_is_built_parses_back_to_the_same_rules(self):
+        rules = [
+            _types_rule(),
+            DynamicPolicyRule(
+                attribute=DynamicPolicyAttribute.SCHEMA_QUALIFIED_NAME,
+                operator=DynamicPolicyOperator.STARTS_WITH,
+                value=f"{CONNECTION}/SALES",
+            ),
+        ]
+        assert (
+            parse_policy_filter_criteria(
+                build_policy_filter_criteria(
+                    rules, connection_qualified_name=CONNECTION
+                )
+            )
+            == rules
+        )
+
+    def test_the_connection_scope_is_not_a_rule(self):
+        parsed = parse_policy_filter_criteria(
+            build_policy_filter_criteria(
+                [_types_rule()], connection_qualified_name=CONNECTION
+            )
+        )
+        assert len(parsed) == 1
+        assert parsed[0].attribute is DynamicPolicyAttribute.ASSET_TYPE
+
+    def test_a_tag_rule_comes_back_as_display_names(self):
+        rule = DynamicPolicyRule(
+            attribute=DynamicPolicyAttribute.TAGS,
+            operator=DynamicPolicyOperator.NEQ,
+            value=[TAG_DISPLAY],
+        )
+        built = build_policy_filter_criteria([rule], client=_client_with_tag())
+        assert parse_policy_filter_criteria(built) == [rule]
+
+    def test_a_policy_saved_by_the_product_parses(self):
+        """Shape taken from a UI-authored policy, values replaced."""
+        saved = json.dumps(
+            {
+                "entity": {
+                    "condition": "AND",
+                    "criterion": [
+                        {
+                            "attributeName": "connectionQualifiedName",
+                            "attributeValue": CONNECTION,
+                            "operator": "EQUALS",
+                        },
+                        {
+                            "condition": "OR",
+                            "criterion": [
+                                {
+                                    "attributeName": "__typeName.keyword",
+                                    "attributeValue": ["Database"],
+                                    "operator": "IN",
+                                },
+                                {
+                                    "attributeName": "__typeName.keyword",
+                                    "attributeValue": ["View"],
+                                    "operator": "IN",
+                                },
+                            ],
+                        },
+                    ],
+                },
+                "filterSchema": {
+                    "condition": "OR",
+                    "isGroupLocked": False,
+                    "rules": [],
+                },
+                "config": {"query": {"bool": {}}, "filterScrubbed": True},
+            }
+        )
+        assert parse_policy_filter_criteria(saved) == [
+            DynamicPolicyRule(
+                attribute=DynamicPolicyAttribute.ASSET_TYPE,
+                operator=DynamicPolicyOperator.EQ,
+                value=["Database"],
+            ),
+            DynamicPolicyRule(
+                attribute=DynamicPolicyAttribute.ASSET_TYPE,
+                operator=DynamicPolicyOperator.EQ,
+                value=["View"],
+            ),
+        ]
+
+    def test_an_attribute_we_do_not_model_is_skipped_not_guessed(self):
+        saved = json.dumps(
+            {
+                "entity": {
+                    "condition": "AND",
+                    "criterion": [
+                        {
+                            "attributeName": "connectionQualifiedName",
+                            "attributeValue": CONNECTION,
+                            "operator": "EQUALS",
+                        },
+                        {
+                            "condition": "OR",
+                            "criterion": [
+                                {
+                                    "attributeName": "ownerUsers",
+                                    "attributeValue": ["alice"],
+                                    "operator": "IN",
+                                }
+                            ],
+                        },
+                    ],
+                }
+            }
+        )
+        assert parse_policy_filter_criteria(saved) == []
+
+    def test_junk_is_reported_not_swallowed(self):
+        with pytest.raises(InvalidRequestError):
+            parse_policy_filter_criteria("not json")

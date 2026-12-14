@@ -18,6 +18,11 @@ from pyatlan.model.enums import (
     PersonaGlossaryAction,
     PersonaMetadataAction,
 )
+from pyatlan.model.dynamic_policy import (
+    DynamicPolicyRule,
+    build_policy_filter_criteria,
+    validate_metadata_actions,
+)
 from pyatlan.model.fields.atlan_fields import KeywordField
 from pyatlan.utils import init_guid, validate_required_fields
 
@@ -73,6 +78,54 @@ class Persona(AccessControl):
         policy.policy_resource_category = AuthPolicyResourceCategory.CUSTOM.value
         policy.policy_service_name = "atlas"
         policy.policy_sub_category = "metadata"
+        persona = Persona()
+        persona.guid = persona_id
+        policy.access_control = persona
+        return policy
+
+    @classmethod
+    def create_dynamic_metadata_policy(
+        cls,
+        *,
+        name: str,
+        persona_id: str,
+        policy_type: AuthPolicyType,
+        actions: Set[PersonaMetadataAction],
+        rules: List[DynamicPolicyRule],
+        connection_qualified_name: Optional[str] = None,
+        match_any: bool = True,
+        client=None,
+    ) -> AuthPolicy:
+        """A metadata policy that covers assets by rule rather than by name.
+
+        Unlike :meth:`create_metadata_policy`, no list of resources is given:
+        the policy describes the assets it covers, and Atlas re-evaluates that
+        description as the catalog changes. Leave ``connection_qualified_name``
+        unset to span every connection.
+
+        ``client`` is needed only when a rule filters on tags, whose internal
+        names come from the tag cache.
+        """
+        validate_required_fields(
+            ["name", "persona_id", "policy_type", "actions", "rules"],
+            [name, persona_id, policy_type, actions, rules],
+        )
+        validate_metadata_actions(actions)
+        policy = AuthPolicy._AuthPolicy__create(name=name)  # type: ignore[attr-defined]
+        policy.policy_actions = {x.value for x in actions}
+        policy.policy_category = AuthPolicyCategory.PERSONA.value
+        policy.policy_type = policy_type
+        policy.policy_resource_category = AuthPolicyResourceCategory.CUSTOM.value
+        policy.policy_resources = set()
+        policy.policy_service_name = "atlas_abac"
+        policy.policy_sub_category = "metadata"
+        policy.connection_qualified_name = connection_qualified_name
+        policy.policy_filter_criteria = build_policy_filter_criteria(
+            rules,
+            connection_qualified_name=connection_qualified_name,
+            match_any=match_any,
+            client=client,
+        )
         persona = Persona()
         persona.guid = persona_id
         policy.access_control = persona
