@@ -17,6 +17,7 @@ import pytest
 from pyatlan.errors import InvalidRequestError
 from pyatlan.model.dynamic_policy import (
     DYNAMIC_METADATA_ACTIONS,
+    is_all_assets_policy,
     DynamicPolicyAttribute,
     DynamicPolicyOperator,
     DynamicPolicyRule,
@@ -351,3 +352,23 @@ class TestReadingAPolicyBack:
     def test_junk_is_reported_not_swallowed(self):
         with pytest.raises(InvalidRequestError):
             parse_policy_filter_criteria("not json")
+
+
+class TestGeneralAccessPolicies:
+    """A general-access policy lives on the same field but has no rules at
+    all. Reading one as an empty rule list would say "covers nothing" about a
+    policy that covers everything."""
+
+    ALL_ASSETS = json.dumps({"policyScope": "allAssets"})
+
+    def test_it_is_recognised(self):
+        assert is_all_assets_policy(self.ALL_ASSETS) is True
+
+    def test_a_rule_based_policy_is_not(self):
+        assert (
+            is_all_assets_policy(build_policy_filter_criteria([_types_rule()])) is False
+        )
+
+    def test_parsing_one_as_rules_is_refused(self):
+        with pytest.raises(InvalidRequestError, match="general access"):
+            parse_policy_filter_criteria(self.ALL_ASSETS)

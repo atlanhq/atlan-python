@@ -121,6 +121,11 @@ DYNAMIC_METADATA_ACTIONS: frozenset = frozenset(
 _CONNECTION_ATTRIBUTE = "connectionQualifiedName"
 _ALL_CONNECTIONS_PREFIX = "default/"
 
+#: A general-access policy carries no rules at all — the UI marks it with this
+#: scope and it covers every asset. It is stored on the same field as a
+#: rule-based policy, so the two have to be told apart before either is read.
+_ALL_ASSETS_SCOPE = "allAssets"
+
 
 class DynamicPolicyRule:
     """One condition in a dynamic metadata policy.
@@ -333,6 +338,26 @@ _BY_BACKEND_NAME: Dict[str, DynamicPolicyAttribute] = {
 }
 
 
+def _loads(criteria: str) -> Dict[str, Any]:
+    try:
+        parsed = json.loads(criteria)
+    except (TypeError, ValueError) as err:
+        raise ErrorCode.INVALID_PARAMETER_VALUE.exception_with_parameters(
+            str(err), "criteria", "the policy's filter criteria JSON"
+        )
+    return parsed if isinstance(parsed, dict) else {}
+
+
+def is_all_assets_policy(criteria: str) -> bool:
+    """True when the policy grants general access to every asset.
+
+    Such a policy sits on the same field as a rule-based one but has no rules,
+    so callers reading a policy must tell the two apart before acting on an
+    empty rule list.
+    """
+    return _loads(criteria).get("policyScope") == _ALL_ASSETS_SCOPE
+
+
 def parse_policy_filter_criteria(criteria: str) -> List[DynamicPolicyRule]:
     """The rules inside a stored policy, for reading one back or diffing it.
 
@@ -340,12 +365,17 @@ def parse_policy_filter_criteria(criteria: str) -> List[DynamicPolicyRule]:
     written by anything — the UI, a script, this module — comes back the same.
     The connection scope is not a rule and is left out.
     """
-    try:
-        entity = json.loads(criteria).get("entity") or {}
-    except (TypeError, ValueError) as err:
+    parsed = _loads(criteria)
+    if parsed.get("policyScope") == _ALL_ASSETS_SCOPE:
+        # Returning an empty list here would read as "covers nothing" for a
+        # policy that covers everything, so refuse rather than invite that.
         raise ErrorCode.INVALID_PARAMETER_VALUE.exception_with_parameters(
-            str(err), "criteria", "the policy's filter criteria JSON"
+            _ALL_ASSETS_SCOPE,
+            "criteria",
+            "a rule-based policy; this one grants general access to every "
+            "asset and has no rules (see is_all_assets_policy)",
         )
+    entity = parsed.get("entity") or {}
     rules: List[DynamicPolicyRule] = []
     for node in entity.get("criterion") or []:
         for criterion in node.get("criterion") or []:
