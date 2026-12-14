@@ -37,6 +37,7 @@ from pyatlan.model.search import Bool, Prefix, Query, Term, Terms, Wildcard
 
 if TYPE_CHECKING:
     from pyatlan.client.atlan import AtlanClient
+    from pyatlan.model.assets import DataDomain
 
 
 class DynamicPolicyOperator(str, Enum):
@@ -124,7 +125,7 @@ DYNAMIC_METADATA_ACTIONS: frozenset = frozenset(
 #: What a rule holds: text, a set of names, or — for domains — a GUID and a
 #: qualified name per domain, since one without the other cannot be expanded.
 DomainRef = Dict[str, str]
-RuleValue = Union[str, List[str], List[DomainRef]]
+RuleValue = Union[str, List[str], List[DomainRef], List["DataDomain"]]
 
 _CONNECTION_ATTRIBUTE = "connectionQualifiedName"
 _ALL_CONNECTIONS_PREFIX = "default/"
@@ -295,6 +296,11 @@ def _with_subdomains(
     naming a parent domain covers nothing below it unless each subdomain is
     listed too. The console expands the list at save time and so does this;
     subdomains created later are picked up the next time the policy is saved.
+
+    The subdomains are found through the search index, which lags a write by a
+    few seconds. A subdomain created moments earlier can therefore be missed,
+    leaving it outside the policy until the policy is saved again. The console
+    reads the same index and has the same race.
     """
     if client is None:
         raise ErrorCode.INVALID_PARAMETER_VALUE.exception_with_parameters(
