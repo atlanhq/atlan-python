@@ -31,6 +31,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set, Union
 
 from pyatlan.errors import ErrorCode
 from pyatlan.model.enums import PersonaMetadataAction
+from pyatlan.model.search import Bool, Prefix, Query, Term, Terms, Wildcard
 
 if TYPE_CHECKING:
     from pyatlan.client.atlan import AtlanClient
@@ -425,3 +426,94 @@ def validate_metadata_actions(actions: Set[PersonaMetadataAction]) -> None:
             "actions",
             "actions: " + ", ".join(sorted(a.value for a in DYNAMIC_METADATA_ACTIONS)),
         )
+
+
+def policy_coverage_query(
+    rules: List[DynamicPolicyRule],
+    *,
+    connection_qualified_name: Optional[str] = None,
+    match_any: bool = True,
+    client: Optional[AtlanClient] = None,
+) -> Query:
+    """A query matching the assets ``rules`` describe.
+
+    There is no endpoint that validates a policy, so the way to see what one
+    covers is to run its own rules as a search. Pass the result to an index
+    search and read the count.
+
+    **This is not the number the console shows**, and the difference is not a
+    bug in either: the console also restricts the count to a fixed list of
+    catalog supertypes, which changes as types are added. Hard-coding that list
+    here would bake in something that drifts, and a count quietly disagreeing
+    with the console is worse than no count. Only ``__state: ACTIVE`` is
+    applied, since a deleted asset is covered by nothing.
+
+    One gap is worth stating to whoever reads the number: a tag rule counts
+    propagated tags, matching the console, but access checks ignore propagated
+    tags unless the tenant turns that on. So a tag-scoped policy can report
+    more assets than it actually governs.
+    """
+    criteria = json.loads(
+        build_policy_filter_criteria(
+            rules,
+            connection_qualified_name=connection_qualified_name,
+            match_any=match_any,
+            client=client,
+        )
+    )
+    return Bool(
+        filter=[
+            Bool(
+                must=[
+                    _as_query(criteria["entity"]),
+                    Term(field="__state", value="ACTIVE"),
+                ]
+            )
+        ]
+    )
+
+
+def _tag_query(internal_names: List[str], operator: str) -> Query:
+    """A tag rule counts assets the tag reached as well as those it was put on.
+
+    A policy's rule names ``__traitNames`` only, but a tag also propagates and
+    the console counts both, so counting direct assignments alone would report
+    far fewer assets than the console shows for the same policy.
+    """
+    direct = Terms(field="__traitNames", values=internal_names)
+    propagated = Terms(field="__propagatedTraitNames", values=internal_names)
+    if operator == "NOT_IN":
+        return Bool(must=[Bool(must_not=[direct]), Bool(must_not=[propagated])])
+    return Bool(should=[direct, propagated])
+
+
+def _as_query(node: Dict[str, Any]) -> Query:
+    """One criterion node as its search equivalent."""
+    if "criterion" in node:
+        children = [_as_query(c) for c in node["criterion"]]
+        if node.get("condition", "AND") == "AND":
+            return Bool(must=children)
+        return Bool(should=children)
+
+    name = node["attributeName"]
+    value = node["attributeValue"]
+    operator = node["operator"]
+    if name == "__traitNames" and isinstance(value, list):
+        # Stored as objects; the index holds the internal name.
+        return _tag_query(
+            [t["name"] for t in value if isinstance(t, dict) and t.get("name")],
+            operator,
+        )
+
+    if operator in ("IN", "NOT_IN"):
+        terms = Terms(field=name, values=value if isinstance(value, list) else [value])
+        return Bool(must_not=[terms]) if operator == "NOT_IN" else terms
+    if operator == "EQUALS":
+        return Term(field=name, value=value)
+    if operator == "STARTS_WITH":
+        return Prefix(field=name, value=value)
+    if operator == "ENDS_WITH":
+        return Wildcard(field=name, value=f"*{value}")
+    raise ErrorCode.INVALID_PARAMETER_VALUE.exception_with_parameters(
+        operator, "operator", "operators: IN, NOT_IN, EQUALS, STARTS_WITH, ENDS_WITH"
+    )

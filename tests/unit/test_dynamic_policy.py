@@ -18,6 +18,7 @@ from pyatlan.errors import InvalidRequestError
 from pyatlan.model.dynamic_policy import (
     DYNAMIC_METADATA_ACTIONS,
     is_all_assets_policy,
+    policy_coverage_query,
     DynamicPolicyAttribute,
     DynamicPolicyOperator,
     DynamicPolicyRule,
@@ -26,6 +27,7 @@ from pyatlan.model.dynamic_policy import (
     validate_metadata_actions,
 )
 from pyatlan.model.assets import AuthPolicy, Persona
+from pyatlan.model.search import Query
 from pyatlan.model.enums import AuthPolicyType, PersonaMetadataAction
 
 CONNECTION = "default/snowflake/1234567890"
@@ -438,3 +440,72 @@ class TestCreatingAndUpdatingThroughPersona:
         )
         with pytest.raises(InvalidRequestError, match="dynamic metadata policy"):
             Persona.update_dynamic_metadata_policy(static, rules=[_types_rule()])
+
+
+class TestCoverageQuery:
+    """The rules run as a search, so a caller can see what a policy covers
+    before saving it. Shapes checked against the query the console itself
+    generated and stored on three real policies."""
+
+    def test_it_returns_a_pyatlan_query(self):
+        assert isinstance(policy_coverage_query([_types_rule()]), Query)
+
+    def test_only_active_assets_are_counted(self):
+        rendered = policy_coverage_query([_types_rule()]).to_dict()
+        state = rendered["bool"]["filter"][0]["bool"]["must"][1]
+        assert state == {"term": {"__state": {"value": "ACTIVE"}}}
+
+    def test_a_type_rule_becomes_terms(self):
+        rendered = policy_coverage_query(
+            [_types_rule()], connection_qualified_name=CONNECTION
+        ).to_dict()
+        criterion = rendered["bool"]["filter"][0]["bool"]["must"][0]
+        assert criterion["bool"]["must"][1] == {
+            "bool": {
+                "should": [{"terms": {"__typeName.keyword": ["Database", "View"]}}]
+            }
+        }
+
+    def test_a_tag_rule_counts_propagated_tags_too(self):
+        """The console counts a tag wherever it reached, so counting only
+        direct assignments would report far fewer assets for the same policy."""
+        rule = DynamicPolicyRule(
+            attribute=DynamicPolicyAttribute.TAGS,
+            operator=DynamicPolicyOperator.EQ,
+            value=[TAG_DISPLAY],
+        )
+        rendered = policy_coverage_query([rule], client=_client_with_tag()).to_dict()
+        group = rendered["bool"]["filter"][0]["bool"]["must"][0]["bool"]["must"][1]
+        assert group["bool"]["should"][0]["bool"]["should"] == [
+            {"terms": {"__traitNames": [TAG_INTERNAL]}},
+            {"terms": {"__propagatedTraitNames": [TAG_INTERNAL]}},
+        ]
+
+    def test_an_excluded_tag_excludes_both(self):
+        rule = DynamicPolicyRule(
+            attribute=DynamicPolicyAttribute.TAGS,
+            operator=DynamicPolicyOperator.NEQ,
+            value=[TAG_DISPLAY],
+        )
+        rendered = policy_coverage_query([rule], client=_client_with_tag()).to_dict()
+        group = rendered["bool"]["filter"][0]["bool"]["must"][0]["bool"]["must"][1]
+        assert group["bool"]["should"][0]["bool"]["must"] == [
+            {"bool": {"must_not": [{"terms": {"__traitNames": [TAG_INTERNAL]}}]}},
+            {
+                "bool": {
+                    "must_not": [{"terms": {"__propagatedTraitNames": [TAG_INTERNAL]}}]
+                }
+            },
+        ]
+
+    def test_a_text_rule_becomes_a_prefix(self):
+        rule = DynamicPolicyRule(
+            attribute=DynamicPolicyAttribute.QUALIFIED_NAME,
+            operator=DynamicPolicyOperator.STARTS_WITH,
+            value=f"{CONNECTION}/SALES",
+        )
+        rendered = policy_coverage_query([rule]).to_dict()
+        group = rendered["bool"]["filter"][0]["bool"]["must"][0]["bool"]["must"][1]
+        assert group["bool"]["should"] == [
+            {"prefix": {"qualifiedName": {"value": f"{CONNECTION}/SALES"}}}
+        ]
