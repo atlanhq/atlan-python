@@ -18,6 +18,7 @@ from pyatlan.model.enums import (
     PersonaGlossaryAction,
     PersonaMetadataAction,
 )
+from pyatlan.errors import ErrorCode
 from pyatlan.model.dynamic_policy import (
     DynamicPolicyRule,
     build_policy_filter_criteria,
@@ -129,6 +130,43 @@ class Persona(AccessControl):
         persona = Persona()
         persona.guid = persona_id
         policy.access_control = persona
+        return policy
+
+    @classmethod
+    def update_dynamic_metadata_policy(
+        cls,
+        policy: AuthPolicy,
+        *,
+        rules: List[DynamicPolicyRule],
+        connection_qualified_name: Optional[str] = None,
+        match_any: bool = True,
+        client=None,
+    ) -> AuthPolicy:
+        """Replace the rules on a policy that was retrieved from Atlan.
+
+        ``AuthPolicy`` has no updater — a policy is saved whole — so pass the
+        policy you read back and save the result. The connection scope is kept
+        unless ``connection_qualified_name`` names a different one.
+
+        Only a dynamic policy can be updated this way: a static one is scoped
+        by its resource list, and giving it rules would leave it covering
+        whatever its resources already said.
+        """
+        validate_required_fields(["policy", "rules"], [policy, rules])
+        if policy.policy_service_name != "atlas_abac":
+            raise ErrorCode.INVALID_PARAMETER_VALUE.exception_with_parameters(
+                policy.policy_service_name or "atlas",
+                "policy",
+                "a dynamic metadata policy (policy_service_name 'atlas_abac')",
+            )
+        policy.policy_filter_criteria = build_policy_filter_criteria(
+            rules,
+            connection_qualified_name=(
+                connection_qualified_name or policy.connection_qualified_name
+            ),
+            match_any=match_any,
+            client=client,
+        )
         return policy
 
     @classmethod

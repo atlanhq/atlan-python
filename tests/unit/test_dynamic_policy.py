@@ -25,7 +25,8 @@ from pyatlan.model.dynamic_policy import (
     parse_policy_filter_criteria,
     validate_metadata_actions,
 )
-from pyatlan.model.enums import PersonaMetadataAction
+from pyatlan.model.assets import AuthPolicy, Persona
+from pyatlan.model.enums import AuthPolicyType, PersonaMetadataAction
 
 CONNECTION = "default/snowflake/1234567890"
 TAG_DISPLAY = "PII"
@@ -372,3 +373,68 @@ class TestGeneralAccessPolicies:
     def test_parsing_one_as_rules_is_refused(self):
         with pytest.raises(InvalidRequestError, match="general access"):
             parse_policy_filter_criteria(self.ALL_ASSETS)
+
+
+class TestCreatingAndUpdatingThroughPersona:
+    def _create(self, **kwargs) -> AuthPolicy:
+        return Persona.create_dynamic_metadata_policy(
+            name="rule-based",
+            persona_id="persona-guid",
+            policy_type=AuthPolicyType.ALLOW,
+            actions={PersonaMetadataAction.READ},
+            rules=[_types_rule()],
+            **kwargs,
+        )
+
+    def test_it_is_a_dynamic_policy_with_no_resources(self):
+        policy = self._create(connection_qualified_name=CONNECTION)
+        assert policy.policy_service_name == "atlas_abac"
+        assert policy.policy_sub_category == "metadata"
+        assert policy.policy_resources == set()
+        assert policy.policy_actions == {"persona-asset-read"}
+        assert (
+            json.loads(policy.policy_filter_criteria)["entity"]["criterion"][0][
+                "attributeValue"
+            ]
+            == CONNECTION
+        )
+
+    def test_a_data_quality_action_is_refused(self):
+        with pytest.raises(InvalidRequestError, match="persona-dq-read"):
+            Persona.create_dynamic_metadata_policy(
+                name="x",
+                persona_id="g",
+                policy_type=AuthPolicyType.ALLOW,
+                actions={PersonaMetadataAction.DQ_READ},
+                rules=[_types_rule()],
+            )
+
+    def test_update_replaces_the_rules_and_keeps_the_scope(self):
+        policy = self._create(connection_qualified_name=CONNECTION)
+        replacement = DynamicPolicyRule(
+            attribute=DynamicPolicyAttribute.QUALIFIED_NAME,
+            operator=DynamicPolicyOperator.STARTS_WITH,
+            value=f"{CONNECTION}/SALES",
+        )
+        updated = Persona.update_dynamic_metadata_policy(policy, rules=[replacement])
+        assert parse_policy_filter_criteria(updated.policy_filter_criteria) == [
+            replacement
+        ]
+        assert (
+            json.loads(updated.policy_filter_criteria)["entity"]["criterion"][0][
+                "attributeValue"
+            ]
+            == CONNECTION
+        )
+
+    def test_a_static_policy_cannot_be_given_rules(self):
+        static = Persona.create_metadata_policy(
+            name="static",
+            persona_id="g",
+            policy_type=AuthPolicyType.ALLOW,
+            actions={PersonaMetadataAction.READ},
+            connection_qualified_name=CONNECTION,
+            resources={f"entity:{CONNECTION}"},
+        )
+        with pytest.raises(InvalidRequestError, match="dynamic metadata policy"):
+            Persona.update_dynamic_metadata_policy(static, rules=[_types_rule()])
