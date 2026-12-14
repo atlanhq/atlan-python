@@ -187,10 +187,20 @@ class DynamicPolicyRule:
                     DynamicPolicyAttribute.ASSET_TYPE.value,
                     "concrete type names, not patterns",
                 )
-        elif not isinstance(value, str) or not value:
-            raise ErrorCode.INVALID_PARAMETER_VALUE.exception_with_parameters(
-                value, f"value for {attribute.value}", "a non-empty string"
-            )
+        else:
+            # The product stores a text value as a one-element list, so accept
+            # either form and normalise on the way out.
+            values = [value] if isinstance(value, str) else value
+            if not isinstance(values, list) or not values:
+                raise ErrorCode.INVALID_PARAMETER_VALUE.exception_with_parameters(
+                    value,
+                    f"value for {attribute.value}",
+                    "a non-empty string, or a non-empty list of them",
+                )
+            if not all(isinstance(v, str) and v for v in values):
+                raise ErrorCode.INVALID_PARAMETER_VALUE.exception_with_parameters(
+                    value, f"value for {attribute.value}", "non-empty strings"
+                )
 
     def __repr__(self) -> str:
         return (
@@ -236,6 +246,10 @@ def _tag_objects(
 def _rule_value(rule: DynamicPolicyRule, client: Optional[AtlanClient]) -> Any:
     if rule.attribute is DynamicPolicyAttribute.TAGS:
         return _tag_objects(list(rule.value), client)
+    if rule.operator in _TEXT_OPERATORS:
+        # A text rule carries a list even when it holds one value: that is
+        # what the product saves, and a bare string is not read back.
+        return [rule.value] if isinstance(rule.value, str) else list(rule.value)
     return rule.value
 
 
@@ -259,6 +273,25 @@ def _filter_rule(
     operator — and tags are wrapped in a ``classifications`` object rather than
     sitting bare.
     """
+    if rule.attribute is DynamicPolicyAttribute.DOMAINS:
+        # The console does not store domain GUIDs here: it embeds a snapshot of
+        # each DataDomain entity, down to tree-widget state, and renders the
+        # rule from that. A policy written with GUIDs enforces correctly but
+        # opens empty in the console, and saving it there drops the rule — the
+        # exact silent loss this module exists to prevent. Refuse until the
+        # value shape is pinned to a captured payload.
+        raise ErrorCode.INVALID_PARAMETER_VALUE.exception_with_parameters(
+            DynamicPolicyAttribute.DOMAINS.value,
+            "attribute",
+            "attributes the SDK can write: "
+            + ", ".join(
+                sorted(
+                    a.value
+                    for a in DynamicPolicyAttribute
+                    if a is not DynamicPolicyAttribute.DOMAINS
+                )
+            ),
+        )
     value = _rule_value(rule, client)
     if rule.attribute is DynamicPolicyAttribute.TAGS:
         value = {"classifications": value}
@@ -508,12 +541,20 @@ def _as_query(node: Dict[str, Any]) -> Query:
     if operator in ("IN", "NOT_IN"):
         terms = Terms(field=name, values=value if isinstance(value, list) else [value])
         return Bool(must_not=[terms]) if operator == "NOT_IN" else terms
+
+    # A text rule's value is stored as a list, so read every entry and treat
+    # several of them the way IN does: any one of them matching is a match.
+    values = value if isinstance(value, list) else [value]
     if operator == "EQUALS":
-        return Term(field=name, value=value)
-    if operator == "STARTS_WITH":
-        return Prefix(field=name, value=value)
-    if operator == "ENDS_WITH":
-        return Wildcard(field=name, value=f"*{value}")
+        parts: List[Query] = [Term(field=name, value=v) for v in values]
+    elif operator == "STARTS_WITH":
+        parts = [Prefix(field=name, value=v) for v in values]
+    elif operator == "ENDS_WITH":
+        parts = [Wildcard(field=name, value=f"*{v}") for v in values]
+    else:
+        parts = []
+    if parts:
+        return parts[0] if len(parts) == 1 else Bool(should=parts)
     raise ErrorCode.INVALID_PARAMETER_VALUE.exception_with_parameters(
         operator, "operator", "operators: IN, NOT_IN, EQUALS, STARTS_WITH, ENDS_WITH"
     )

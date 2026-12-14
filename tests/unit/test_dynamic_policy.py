@@ -93,16 +93,30 @@ class TestTheEntityTreeAtlasEnforces:
         assert criteria["entity"]["criterion"][1]["condition"] == "AND"
         assert criteria["filterSchema"]["condition"] == "AND"
 
-    def test_a_domain_rule_is_stored_under_its_backend_name(self):
+    def test_a_text_rule_carries_a_list_even_for_one_value(self):
         rule = DynamicPolicyRule(
-            attribute=DynamicPolicyAttribute.DOMAINS,
-            operator=DynamicPolicyOperator.EQ,
-            value=["d-1", "d-2"],
+            attribute=DynamicPolicyAttribute.SCHEMA_QUALIFIED_NAME,
+            operator=DynamicPolicyOperator.STARTS_WITH,
+            value=f"{CONNECTION}/SALES",
         )
         group = json.loads(build_policy_filter_criteria([rule]))["entity"]["criterion"][
             1
         ]
-        assert group["criterion"][0]["attributeName"] == "domainGUIDs"
+        assert group["criterion"][0]["attributeValue"] == [f"{CONNECTION}/SALES"]
+
+    def test_a_string_and_a_one_item_list_build_the_same_thing(self):
+        def built(value):
+            return build_policy_filter_criteria(
+                [
+                    DynamicPolicyRule(
+                        attribute=DynamicPolicyAttribute.QUALIFIED_NAME,
+                        operator=DynamicPolicyOperator.ENDS_WITH,
+                        value=value,
+                    )
+                ]
+            )
+
+        assert built("_RAW") == built(["_RAW"])
 
     def test_a_tag_rule_carries_the_internal_name(self):
         rule = DynamicPolicyRule(
@@ -189,13 +203,30 @@ class TestRefusingWhatAtlasWouldDropSilently:
                 value="Table",
             )
 
-    def test_a_text_attribute_needs_a_string(self):
-        with pytest.raises(InvalidRequestError, match="non-empty string"):
+    def test_a_text_attribute_needs_a_value(self):
+        with pytest.raises(InvalidRequestError, match="non-empty"):
             DynamicPolicyRule(
                 attribute=DynamicPolicyAttribute.SCHEMA_QUALIFIED_NAME,
                 operator=DynamicPolicyOperator.STARTS_WITH,
-                value=["a"],
+                value="",
             )
+
+    def test_a_text_attribute_refuses_an_empty_list(self):
+        with pytest.raises(InvalidRequestError, match="non-empty"):
+            DynamicPolicyRule(
+                attribute=DynamicPolicyAttribute.QUALIFIED_NAME,
+                operator=DynamicPolicyOperator.ENDS_WITH,
+                value=[],
+            )
+
+    def test_a_domain_rule_cannot_be_written_yet(self):
+        rule = DynamicPolicyRule(
+            attribute=DynamicPolicyAttribute.DOMAINS,
+            operator=DynamicPolicyOperator.EQ,
+            value=["d-1"],
+        )
+        with pytest.raises(InvalidRequestError, match="dataDomain"):
+            build_policy_filter_criteria([rule])
 
     def test_no_rules_is_refused(self):
         with pytest.raises(InvalidRequestError, match="at least one"):
@@ -245,7 +276,7 @@ class TestReadingAPolicyBack:
             DynamicPolicyRule(
                 attribute=DynamicPolicyAttribute.SCHEMA_QUALIFIED_NAME,
                 operator=DynamicPolicyOperator.STARTS_WITH,
-                value=f"{CONNECTION}/SALES",
+                value=[f"{CONNECTION}/SALES"],
             ),
         ]
         assert (
@@ -416,7 +447,7 @@ class TestCreatingAndUpdatingThroughPersona:
         replacement = DynamicPolicyRule(
             attribute=DynamicPolicyAttribute.QUALIFIED_NAME,
             operator=DynamicPolicyOperator.STARTS_WITH,
-            value=f"{CONNECTION}/SALES",
+            value=[f"{CONNECTION}/SALES"],
         )
         updated = Persona.update_dynamic_metadata_policy(policy, rules=[replacement])
         assert parse_policy_filter_criteria(updated.policy_filter_criteria) == [
@@ -508,4 +539,113 @@ class TestCoverageQuery:
         group = rendered["bool"]["filter"][0]["bool"]["must"][0]["bool"]["must"][1]
         assert group["bool"]["should"] == [
             {"prefix": {"qualifiedName": {"value": f"{CONNECTION}/SALES"}}}
+        ]
+
+
+class TestAgainstWhatTheConsoleSaved:
+    """Pinned to a policy the Atlan console actually wrote.
+
+    The shapes below were read back from a policy created in the UI, not
+    derived from the console's source. Two of them had been guessed wrong:
+    a text rule stores a list, never a bare string.
+    """
+
+    CONN = "default/snowflake/1698696666"
+    SCHEMA = "default/snowflake/1700000000/SAMPLE_DB/PUBLIC"
+    DATABASE = "default/snowflake/1700000000/RAW_DB"
+
+    def _built(self):
+        rules = [
+            DynamicPolicyRule(
+                attribute=DynamicPolicyAttribute.SCHEMA_QUALIFIED_NAME,
+                operator=DynamicPolicyOperator.STARTS_WITH,
+                value=[self.SCHEMA],
+            ),
+            DynamicPolicyRule(
+                attribute=DynamicPolicyAttribute.DATABASE_QUALIFIED_NAME,
+                operator=DynamicPolicyOperator.NOT_EQUALS,
+                value=[self.DATABASE],
+            ),
+        ]
+        return json.loads(
+            build_policy_filter_criteria(
+                rules, connection_qualified_name=self.CONN, match_any=True
+            )
+        )
+
+    def test_the_entity_tree_matches(self):
+        entity = self._built()["entity"]
+        assert entity["criterion"][0] == {
+            "attributeName": "connectionQualifiedName",
+            "attributeValue": self.CONN,
+            "operator": "EQUALS",
+        }
+        assert entity["criterion"][1]["criterion"] == [
+            {
+                "attributeName": "schemaQualifiedName",
+                "attributeValue": [self.SCHEMA],
+                "operator": "STARTS_WITH",
+            },
+            {
+                "attributeName": "databaseQualifiedName",
+                "attributeValue": [self.DATABASE],
+                "operator": "NOT_IN",
+            },
+        ]
+
+    def test_the_filter_schema_matches(self):
+        schema = self._built()["filterSchema"]
+        assert schema["condition"] == "OR"
+        assert schema["isGroupLocked"] is False
+        assert schema["rules"] == [
+            {
+                "key": "schemaQualifiedName",
+                "operator": "startsWith",
+                "value": [self.SCHEMA],
+                "isLocked": False,
+                "isMuted": False,
+                "label": "Schema qualified name",
+            },
+            {
+                "key": "databaseQualifiedName",
+                "operator": "notEquals",
+                "value": [self.DATABASE],
+                "isLocked": False,
+                "isMuted": False,
+                "label": "Database qualified name",
+            },
+        ]
+
+    def test_a_domain_rule_is_still_readable(self):
+        """Writing domains is refused, but an existing one must read back."""
+        criteria = json.dumps(
+            {
+                "entity": {
+                    "condition": "AND",
+                    "criterion": [
+                        {
+                            "attributeName": "connectionQualifiedName",
+                            "attributeValue": self.CONN,
+                            "operator": "EQUALS",
+                        },
+                        {
+                            "condition": "OR",
+                            "criterion": [
+                                {
+                                    "attributeName": "domainGUIDs",
+                                    "attributeValue": ["a-guid"],
+                                    "operator": "IN",
+                                }
+                            ],
+                        },
+                    ],
+                }
+            }
+        )
+        assert parse_policy_filter_criteria(criteria) == [
+            DynamicPolicyRule(
+                attribute=DynamicPolicyAttribute.DOMAINS,
+                operator=DynamicPolicyOperator.EQ,
+                value=["a-guid"],
+            )
         ]
