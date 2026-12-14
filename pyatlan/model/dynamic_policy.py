@@ -10,9 +10,11 @@ string holding up to three keys:
 * ``entity`` — the criterion tree Atlas evaluates. This alone enforces.
 * ``filterSchema`` — the same rules in the shape the UI edits them in. Without
   it the policy works but cannot be opened in the UI.
-* ``config`` — a generated Elasticsearch query plus UI state. Not written here:
-  a policy carrying ``entity`` and ``filterSchema`` is fully editable, preview
-  included.
+* ``config`` — a generated Elasticsearch query plus UI state. Written by the
+  console but never read back by it: reopening a policy reads ``filterSchema``
+  alone and regenerates the query. Atlan's MCP server reads only
+  ``policyScope``. So it is not written here, and a policy carrying ``entity``
+  and ``filterSchema`` is fully editable, preview included.
 
 Both trees are generated from one list of :class:`DynamicPolicyRule`, so they
 can never disagree.
@@ -119,8 +121,16 @@ DYNAMIC_METADATA_ACTIONS: frozenset = frozenset(
     action for action in PersonaMetadataAction if not action.name.startswith("DQ_")
 )
 
+#: What a rule holds: text, a set of names, or — for domains — a GUID and a
+#: qualified name per domain, since one without the other cannot be expanded.
+DomainRef = Dict[str, str]
+RuleValue = Union[str, List[str], List[DomainRef]]
+
 _CONNECTION_ATTRIBUTE = "connectionQualifiedName"
 _ALL_CONNECTIONS_PREFIX = "default/"
+
+#: A subdomain's qualified name nests under its parent's.
+_SUBDOMAIN_INFIX = "/domain/"
 
 #: A general-access policy carries no rules at all — the UI marks it with this
 #: scope and it covers every asset. It is stored on the same field as a
@@ -140,7 +150,7 @@ class DynamicPolicyRule:
         *,
         attribute: DynamicPolicyAttribute,
         operator: DynamicPolicyOperator,
-        value: Union[str, List[str]],
+        value: RuleValue,
     ):
         if not isinstance(attribute, DynamicPolicyAttribute):
             raise ErrorCode.INVALID_PARAMETER_VALUE.exception_with_parameters(
@@ -166,13 +176,17 @@ class DynamicPolicyRule:
     def _validate_value(
         attribute: DynamicPolicyAttribute,
         operator: DynamicPolicyOperator,
-        value: Union[str, List[str]],
+        value: RuleValue,
     ) -> None:
         if operator in _SET_OPERATORS:
             if not isinstance(value, list) or not value:
                 raise ErrorCode.INVALID_PARAMETER_VALUE.exception_with_parameters(
                     value, f"value for {attribute.value}", "non-empty list of strings"
                 )
+            if attribute is DynamicPolicyAttribute.DOMAINS:
+                # Domains carry a GUID and a qualified name, not a bare string;
+                # _domain_refs checks the shape where it is read.
+                return
             if not all(isinstance(v, str) and v for v in value):
                 raise ErrorCode.INVALID_PARAMETER_VALUE.exception_with_parameters(
                     value, f"value for {attribute.value}", "non-empty strings"
@@ -243,9 +257,67 @@ def _tag_objects(
     return resolved
 
 
+def _domain_refs(value: Any) -> List[Dict[str, str]]:
+    """The domains a rule names, as ``(guid, qualifiedName)`` pairs.
+
+    Accepts ``DataDomain`` assets or plain ``{"guid": ..., "qualifiedName":
+    ...}`` mappings. A bare GUID is refused: the qualified name is what the
+    subdomain expansion below keys on, and a rule written without it would
+    silently leave every subdomain out of scope.
+    """
+    refs: List[Dict[str, str]] = []
+    for entry in value:
+        guid = getattr(entry, "guid", None) or (
+            entry.get("guid") if isinstance(entry, dict) else None
+        )
+        qualified_name = getattr(entry, "qualified_name", None) or (
+            entry.get("qualifiedName") if isinstance(entry, dict) else None
+        )
+        name = getattr(entry, "name", None) or (
+            entry.get("name") if isinstance(entry, dict) else None
+        )
+        if not guid or not qualified_name:
+            raise ErrorCode.INVALID_PARAMETER_VALUE.exception_with_parameters(
+                entry,
+                "domain",
+                "a DataDomain, or a mapping with 'guid' and 'qualifiedName'",
+            )
+        refs.append({"guid": guid, "qualifiedName": qualified_name, "name": name or ""})
+    return refs
+
+
+def _with_subdomains(
+    refs: List[Dict[str, str]], client: Optional[AtlanClient]
+) -> List[str]:
+    """Every GUID an "is one of" domain rule has to list.
+
+    An asset's ``domainGUIDs`` holds only the domain it sits in, so a rule
+    naming a parent domain covers nothing below it unless each subdomain is
+    listed too. The console expands the list at save time and so does this;
+    subdomains created later are picked up the next time the policy is saved.
+    """
+    if client is None:
+        raise ErrorCode.INVALID_PARAMETER_VALUE.exception_with_parameters(
+            "None", "client", "an AtlanClient, needed to resolve subdomains"
+        )
+    from pyatlan.model.assets import DataDomain
+    from pyatlan.model.fluent_search import FluentSearch
+
+    guids = [ref["guid"] for ref in refs]
+    prefixes = [ref["qualifiedName"] + _SUBDOMAIN_INFIX for ref in refs]
+    search = FluentSearch().where(FluentSearch.asset_type(DataDomain))
+    for prefix in prefixes:
+        search = search.where_some(DataDomain.QUALIFIED_NAME.startswith(prefix))
+    search = search.min_somes(1).include_on_results(DataDomain.QUALIFIED_NAME)
+    for descendant in search.execute(client=client):
+        if descendant.guid and descendant.guid not in guids:
+            guids.append(descendant.guid)
+    return guids
+
+
 def _rule_value(rule: DynamicPolicyRule, client: Optional[AtlanClient]) -> Any:
     if rule.attribute is DynamicPolicyAttribute.TAGS:
-        return _tag_objects(list(rule.value), client)
+        return _tag_objects([str(name) for name in rule.value], client)
     if rule.operator in _TEXT_OPERATORS:
         # A text rule carries a list even when it holds one value: that is
         # what the product saves, and a bare string is not read back.
@@ -257,10 +329,22 @@ def _criterion(
     rule: DynamicPolicyRule, client: Optional[AtlanClient]
 ) -> Dict[str, Any]:
     """The rule as Atlas evaluates it."""
+    operator = _TO_BACKEND_OPERATOR[rule.operator]
+    if rule.attribute is DynamicPolicyAttribute.DOMAINS:
+        refs = _domain_refs(rule.value)
+        # Only "is one of" expands; "isn't" keeps exactly what it was given,
+        # the way the console does it.
+        value: Any = (
+            _with_subdomains(refs, client)
+            if operator == "IN"
+            else [ref["guid"] for ref in refs]
+        )
+    else:
+        value = _rule_value(rule, client)
     return {
         "attributeName": _BACKEND_NAMES.get(rule.attribute, rule.attribute.value),
-        "attributeValue": _rule_value(rule, client),
-        "operator": _TO_BACKEND_OPERATOR[rule.operator],
+        "attributeValue": value,
+        "operator": operator,
     }
 
 
@@ -274,27 +358,29 @@ def _filter_rule(
     sitting bare.
     """
     if rule.attribute is DynamicPolicyAttribute.DOMAINS:
-        # The console does not store domain GUIDs here: it embeds a snapshot of
-        # each DataDomain entity, down to tree-widget state, and renders the
-        # rule from that. A policy written with GUIDs enforces correctly but
-        # opens empty in the console, and saving it there drops the rule — the
-        # exact silent loss this module exists to prevent. Refuse until the
-        # value shape is pinned to a captured payload.
-        raise ErrorCode.INVALID_PARAMETER_VALUE.exception_with_parameters(
-            DynamicPolicyAttribute.DOMAINS.value,
-            "attribute",
-            "attributes the SDK can write: "
-            + ", ".join(
-                sorted(
-                    a.value
-                    for a in DynamicPolicyAttribute
-                    if a is not DynamicPolicyAttribute.DOMAINS
-                )
-            ),
-        )
-    value = _rule_value(rule, client)
-    if rule.attribute is DynamicPolicyAttribute.TAGS:
-        value = {"classifications": value}
+        # Domains are nested, not bare. The console embeds a whole DataDomain
+        # snapshot here, but reads back only the GUID and the qualified name —
+        # the rest is its tree widget's own state, which it rebuilds on open.
+        # This keeps the SELECTION, never the expanded subdomains: that is what
+        # the editor shows, and expanding it here would make every subdomain
+        # look hand-picked.
+        value: Any = {
+            "domains": [
+                {
+                    "typeName": "DataDomain",
+                    "guid": ref["guid"],
+                    "attributes": {
+                        "qualifiedName": ref["qualifiedName"],
+                        "name": ref["name"],
+                    },
+                }
+                for ref in _domain_refs(rule.value)
+            ]
+        }
+    else:
+        value = _rule_value(rule, client)
+        if rule.attribute is DynamicPolicyAttribute.TAGS:
+            value = {"classifications": value}
     return {
         "key": rule.attribute.value,
         "operator": rule.operator.value,
@@ -398,6 +484,11 @@ def parse_policy_filter_criteria(criteria: str) -> List[DynamicPolicyRule]:
     Reads the ``entity`` tree, which is the one Atlas enforces, so a policy
     written by anything — the UI, a script, this module — comes back the same.
     The connection scope is not a rule and is left out.
+
+    Domains are the exception: ``entity`` holds the selection *plus* every
+    subdomain under it, so reading from there would report domains nobody
+    chose. The selection itself lives in ``filterSchema``, and that is what
+    comes back when the policy carries one.
     """
     parsed = _loads(criteria)
     if parsed.get("policyScope") == _ALL_ASSETS_SCOPE:
@@ -410,13 +501,39 @@ def parse_policy_filter_criteria(criteria: str) -> List[DynamicPolicyRule]:
             "asset and has no rules (see is_all_assets_policy)",
         )
     entity = parsed.get("entity") or {}
+    selected = _selected_domains(parsed.get("filterSchema") or {})
     rules: List[DynamicPolicyRule] = []
     for node in entity.get("criterion") or []:
         for criterion in node.get("criterion") or []:
             rule = _parse_criterion(criterion)
-            if rule is not None:
-                rules.append(rule)
+            if rule is None:
+                continue
+            if rule.attribute is DynamicPolicyAttribute.DOMAINS and selected:
+                rule.value = selected
+            rules.append(rule)
     return rules
+
+
+def _selected_domains(filter_schema: Dict[str, Any]) -> List[Dict[str, str]]:
+    """The domains a Domains rule actually names, before expansion."""
+    for rule in filter_schema.get("rules") or []:
+        if rule.get("key") != DynamicPolicyAttribute.DOMAINS.value:
+            continue
+        domains = (rule.get("value") or {}).get("domains")
+        if not isinstance(domains, list):
+            continue
+        return [
+            {
+                "guid": domain.get("guid", ""),
+                "qualifiedName": (domain.get("attributes") or {}).get(
+                    "qualifiedName", ""
+                ),
+                "name": (domain.get("attributes") or {}).get("name", ""),
+            }
+            for domain in domains
+            if isinstance(domain, dict) and domain.get("guid")
+        ]
+    return []
 
 
 def _parse_criterion(criterion: Dict[str, Any]) -> Optional[DynamicPolicyRule]:

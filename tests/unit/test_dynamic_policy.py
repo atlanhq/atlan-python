@@ -10,7 +10,8 @@ exist to keep the generated shape identical to the one the product writes.
 """
 
 import json
-from unittest.mock import Mock
+from contextlib import contextmanager
+from unittest.mock import Mock, patch
 
 import pytest
 
@@ -39,6 +40,28 @@ def _client_with_tag() -> Mock:
     client = Mock()
     client.atlan_tag_cache.get_id_for_name.return_value = TAG_INTERNAL
     return client
+
+
+DOMAIN_QN = "default/domain/aaa/super"
+SUBDOMAIN_QN = f"{DOMAIN_QN}/domain/bbb"
+
+
+def _client_with_domains() -> Mock:
+    return Mock()
+
+
+@contextmanager
+def _subdomains(*guids: str):
+    """Stand in for the search that finds subdomains under a domain."""
+    found = []
+    for guid in guids:
+        descendant = Mock()
+        descendant.guid = guid
+        found.append(descendant)
+    with patch(
+        "pyatlan.model.fluent_search.FluentSearch.execute", return_value=found
+    ) as execute:
+        yield execute
 
 
 def _types_rule() -> DynamicPolicyRule:
@@ -219,13 +242,22 @@ class TestRefusingWhatAtlasWouldDropSilently:
                 value=[],
             )
 
-    def test_a_domain_rule_cannot_be_written_yet(self):
+    def test_a_domain_needs_its_qualified_name(self):
         rule = DynamicPolicyRule(
             attribute=DynamicPolicyAttribute.DOMAINS,
             operator=DynamicPolicyOperator.EQ,
             value=["d-1"],
         )
-        with pytest.raises(InvalidRequestError, match="dataDomain"):
+        with pytest.raises(InvalidRequestError, match="qualifiedName"):
+            build_policy_filter_criteria([rule], client=_client_with_domains())
+
+    def test_expanding_subdomains_needs_a_client(self):
+        rule = DynamicPolicyRule(
+            attribute=DynamicPolicyAttribute.DOMAINS,
+            operator=DynamicPolicyOperator.EQ,
+            value=[{"guid": "d-1", "qualifiedName": "default/domain/aaa/super"}],
+        )
+        with pytest.raises(InvalidRequestError, match="resolve subdomains"):
             build_policy_filter_criteria([rule])
 
     def test_no_rules_is_refused(self):
@@ -649,3 +681,75 @@ class TestAgainstWhatTheConsoleSaved:
                 value=["a-guid"],
             )
         ]
+
+
+class TestDomainRules:
+    """Domains behave unlike every other attribute, in three ways."""
+
+    SELECTION = [{"guid": "d-1", "qualifiedName": DOMAIN_QN, "name": "Design"}]
+
+    def _rule(self, operator=DynamicPolicyOperator.EQ):
+        return DynamicPolicyRule(
+            attribute=DynamicPolicyAttribute.DOMAINS,
+            operator=operator,
+            value=self.SELECTION,
+        )
+
+    def test_the_filter_schema_nests_domains_under_a_key(self):
+        with _subdomains():
+            criteria = json.loads(
+                build_policy_filter_criteria(
+                    [self._rule()], client=_client_with_domains()
+                )
+            )
+        assert criteria["filterSchema"]["rules"][0]["value"] == {
+            "domains": [
+                {
+                    "typeName": "DataDomain",
+                    "guid": "d-1",
+                    "attributes": {"qualifiedName": DOMAIN_QN, "name": "Design"},
+                }
+            ]
+        }
+
+    def test_is_one_of_also_lists_every_subdomain(self):
+        """An asset carries only its own domain, so the parent must list them."""
+        with _subdomains("sub-1", "sub-2"):
+            criteria = json.loads(
+                build_policy_filter_criteria(
+                    [self._rule()], client=_client_with_domains()
+                )
+            )
+        criterion = criteria["entity"]["criterion"][1]["criterion"][0]
+        assert criterion["attributeName"] == "domainGUIDs"
+        assert criterion["attributeValue"] == ["d-1", "sub-1", "sub-2"]
+
+    def test_is_not_keeps_exactly_what_it_was_given(self):
+        with _subdomains("sub-1"):
+            criteria = json.loads(
+                build_policy_filter_criteria(
+                    [self._rule(DynamicPolicyOperator.NEQ)],
+                    client=_client_with_domains(),
+                )
+            )
+        criterion = criteria["entity"]["criterion"][1]["criterion"][0]
+        assert criterion["operator"] == "NOT_IN"
+        assert criterion["attributeValue"] == ["d-1"]
+
+    def test_reading_back_gives_the_selection_not_the_expansion(self):
+        with _subdomains("sub-1", "sub-2"):
+            criteria = build_policy_filter_criteria(
+                [self._rule()], client=_client_with_domains()
+            )
+        assert parse_policy_filter_criteria(criteria)[0].value == self.SELECTION
+
+    def test_a_round_trip_does_not_grow_the_selection(self):
+        """Re-saving a parsed policy must not promote subdomains to picks."""
+        with _subdomains("sub-1"):
+            first = build_policy_filter_criteria(
+                [self._rule()], client=_client_with_domains()
+            )
+        rules = parse_policy_filter_criteria(first)
+        with _subdomains("sub-1"):
+            second = build_policy_filter_criteria(rules, client=_client_with_domains())
+        assert first == second
