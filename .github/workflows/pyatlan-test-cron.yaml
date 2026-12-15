@@ -35,7 +35,12 @@ jobs:
           repository: atlanhq/application-sdk
           ref: main
           path: .sdk-entrypoint
-          sparse-checkout: .github/actions/twingate-connect
+          # twingate-connect shells out to ../../scripts/install_twingate.py
+          # (application-sdk#5588), so the action directory alone is not enough.
+          sparse-checkout: |
+            .github/scripts
+            .github/actions/twingate-connect
+          sparse-checkout-cone-mode: false
       - name: Connect to Twingate
         timeout-minutes: 8
         uses: ./.sdk-entrypoint/.github/actions/twingate-connect
