@@ -133,6 +133,12 @@ _ALL_CONNECTIONS_PREFIX = "default/"
 #: A subdomain's qualified name nests under its parent's.
 _SUBDOMAIN_INFIX = "/domain/"
 
+#: Atlas refuses a policy with more rules than this
+#: (``ATLAS-400-00-029: maximum of 3 conditions are supported currently``).
+#: The connection scope is not counted, so three rules plus a connection is
+#: accepted. The console shows the same ceiling as "up to 3 filters for now".
+MAX_RULES = 3
+
 #: A general-access policy carries no rules at all — the UI marks it with this
 #: scope and it covers every asset. It is stored on the same field as a
 #: rule-based policy, so the two have to be told apart before either is read.
@@ -171,6 +177,10 @@ class DynamicPolicyRule:
         self._validate_value(attribute, operator, value)
         self.attribute = attribute
         self.operator = operator
+        if attribute is DynamicPolicyAttribute.DOMAINS:
+            # Normalise a DataDomain asset down to the fields a policy stores,
+            # so a rule written from an asset equals the same rule read back.
+            value = _domain_refs(value)
         self.value = value
 
     @staticmethod
@@ -258,32 +268,63 @@ def _tag_objects(
     return resolved
 
 
-def _domain_refs(value: Any) -> List[Dict[str, str]]:
-    """The domains a rule names, as ``(guid, qualifiedName)`` pairs.
+def _domain_refs(value: Any) -> List[DomainRef]:
+    """The domains a rule names, as ``guid`` / ``qualifiedName`` / ``name``.
 
-    Accepts ``DataDomain`` assets or plain ``{"guid": ..., "qualifiedName":
-    ...}`` mappings. A bare GUID is refused: the qualified name is what the
-    subdomain expansion below keys on, and a rule written without it would
-    silently leave every subdomain out of scope.
+    Accepts a ``DataDomain``, a mapping, or a bare GUID string. A GUID on its
+    own is allowed here because that is all an ``entity`` tree stores, so a
+    policy written by anything can still be read back; writing one needs the
+    qualified name too, which :func:`_writable_domain_refs` enforces.
     """
-    refs: List[Dict[str, str]] = []
+    refs: List[DomainRef] = []
     for entry in value:
-        guid = getattr(entry, "guid", None) or (
-            entry.get("guid") if isinstance(entry, dict) else None
-        )
-        qualified_name = getattr(entry, "qualified_name", None) or (
-            entry.get("qualifiedName") if isinstance(entry, dict) else None
-        )
-        name = getattr(entry, "name", None) or (
-            entry.get("name") if isinstance(entry, dict) else None
-        )
-        if not guid or not qualified_name:
+        guid: Any
+        qualified_name: Any
+        name: Any
+        if isinstance(entry, str):
+            guid, qualified_name, name = entry, "", ""
+        else:
+            guid = getattr(entry, "guid", None) or (
+                entry.get("guid") if isinstance(entry, dict) else None
+            )
+            qualified_name = getattr(entry, "qualified_name", None) or (
+                entry.get("qualifiedName") if isinstance(entry, dict) else None
+            )
+            name = getattr(entry, "name", None) or (
+                entry.get("name") if isinstance(entry, dict) else None
+            )
+        if not guid:
             raise ErrorCode.INVALID_PARAMETER_VALUE.exception_with_parameters(
                 entry,
                 "domain",
                 "a DataDomain, or a mapping with 'guid' and 'qualifiedName'",
             )
-        refs.append({"guid": guid, "qualifiedName": qualified_name, "name": name or ""})
+        refs.append(
+            {
+                "guid": guid,
+                "qualifiedName": qualified_name or "",
+                "name": name or "",
+            }
+        )
+    return refs
+
+
+def _writable_domain_refs(value: Any) -> List[DomainRef]:
+    """The same refs, refused unless each carries a qualified name.
+
+    Writing needs it twice over: the subdomain expansion keys on it, and the
+    console renders the rule from it. A rule parsed out of an ``entity`` tree
+    has only GUIDs, so saving one needs the domains looked up first.
+    """
+    refs = _domain_refs(value)
+    bare = [ref["guid"] for ref in refs if not ref["qualifiedName"]]
+    if bare:
+        raise ErrorCode.INVALID_PARAMETER_VALUE.exception_with_parameters(
+            ", ".join(bare),
+            "domain",
+            "domains carrying a qualifiedName (look them up with "
+            "client.asset.get_by_guid before saving)",
+        )
     return refs
 
 
@@ -337,7 +378,7 @@ def _criterion(
     """The rule as Atlas evaluates it."""
     operator = _TO_BACKEND_OPERATOR[rule.operator]
     if rule.attribute is DynamicPolicyAttribute.DOMAINS:
-        refs = _domain_refs(rule.value)
+        refs = _writable_domain_refs(rule.value)
         # Only "is one of" expands; "isn't" keeps exactly what it was given,
         # the way the console does it.
         value: Any = (
@@ -380,7 +421,7 @@ def _filter_rule(
                         "name": ref["name"],
                     },
                 }
-                for ref in _domain_refs(rule.value)
+                for ref in _writable_domain_refs(rule.value)
             ]
         }
     else:
@@ -414,6 +455,12 @@ def build_policy_filter_criteria(
     if not rules:
         raise ErrorCode.INVALID_PARAMETER_VALUE.exception_with_parameters(
             rules, "rules", "at least one DynamicPolicyRule"
+        )
+    if len(rules) > MAX_RULES:
+        # Caught here rather than at save: Atlas rejects the whole policy, and
+        # a caller who only built the criteria would not find out until later.
+        raise ErrorCode.INVALID_PARAMETER_VALUE.exception_with_parameters(
+            len(rules), "rules", f"at most {MAX_RULES} rules"
         )
     group_condition = "OR" if match_any else "AND"
     scope: Dict[str, Any] = (

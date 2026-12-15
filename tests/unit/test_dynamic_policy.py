@@ -242,12 +242,14 @@ class TestRefusingWhatAtlasWouldDropSilently:
                 value=[],
             )
 
-    def test_a_domain_needs_its_qualified_name(self):
+    def test_a_domain_read_from_an_entity_tree_cannot_be_saved_back(self):
+        """A GUID alone reads fine but cannot be written: no qualifiedName."""
         rule = DynamicPolicyRule(
             attribute=DynamicPolicyAttribute.DOMAINS,
             operator=DynamicPolicyOperator.EQ,
             value=["d-1"],
         )
+        assert rule.value == [{"guid": "d-1", "qualifiedName": "", "name": ""}]
         with pytest.raises(InvalidRequestError, match="qualifiedName"):
             build_policy_filter_criteria([rule], client=_client_with_domains())
 
@@ -674,13 +676,15 @@ class TestAgainstWhatTheConsoleSaved:
                 }
             }
         )
-        assert parse_policy_filter_criteria(criteria) == [
+        parsed = parse_policy_filter_criteria(criteria)
+        assert parsed == [
             DynamicPolicyRule(
                 attribute=DynamicPolicyAttribute.DOMAINS,
                 operator=DynamicPolicyOperator.EQ,
                 value=["a-guid"],
             )
         ]
+        assert parsed[0].value == [{"guid": "a-guid", "qualifiedName": "", "name": ""}]
 
 
 class TestDomainRules:
@@ -753,3 +757,37 @@ class TestDomainRules:
         with _subdomains("sub-1"):
             second = build_policy_filter_criteria(rules, client=_client_with_domains())
         assert first == second
+
+
+class TestAtlasRuleCeiling:
+    """Atlas refuses a fourth rule (ATLAS-400-00-029), verified on a tenant."""
+
+    def _rules(self, n):
+        return [
+            DynamicPolicyRule(
+                attribute=DynamicPolicyAttribute.QUALIFIED_NAME,
+                operator=DynamicPolicyOperator.STARTS_WITH,
+                value=[f"{CONNECTION}/P{i}"],
+            )
+            for i in range(n)
+        ]
+
+    def test_three_rules_are_fine(self):
+        built = json.loads(build_policy_filter_criteria(self._rules(3)))
+        assert len(built["entity"]["criterion"][1]["criterion"]) == 3
+
+    def test_a_fourth_rule_is_refused(self):
+        with pytest.raises(InvalidRequestError, match="at most 3"):
+            build_policy_filter_criteria(self._rules(4))
+
+    def test_the_connection_scope_does_not_count(self):
+        """Three rules plus a connection is accepted; the scope is not a rule."""
+        built = json.loads(
+            build_policy_filter_criteria(
+                self._rules(3), connection_qualified_name=CONNECTION
+            )
+        )
+        assert len(built["entity"]["criterion"]) == 2
+        assert built["entity"]["criterion"][0]["attributeName"] == (
+            "connectionQualifiedName"
+        )
