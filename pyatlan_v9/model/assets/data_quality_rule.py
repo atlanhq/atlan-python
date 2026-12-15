@@ -102,6 +102,7 @@ class DataQualityRule(Asset):
     DQ_RULE_SOURCE_SYNC_RAW_ERROR: ClassVar[Any] = None
     DQ_RULE_SOURCE_SYNCED_AT: ClassVar[Any] = None
     DQ_RULE_LATEST_RESULT: ClassVar[Any] = None
+    DQ_RULE_LATEST_RUN_ERROR_MESSAGE: ClassVar[Any] = None
     DQ_RULE_LATEST_RESULT_COMPUTED_AT: ClassVar[Any] = None
     DQ_RULE_LATEST_RESULT_FETCHED_AT: ClassVar[Any] = None
     DQ_RULE_LATEST_METRIC_VALUE: ClassVar[Any] = None
@@ -188,6 +189,9 @@ class DataQualityRule(Asset):
 
     dq_rule_latest_result: Union[str, None, UnsetType] = UNSET
     """Latest result of the rule."""
+
+    dq_rule_latest_run_error_message: Union[str, None, UnsetType] = UNSET
+    """Why the latest run errored out, as the source reported it. Set only when ruleLatestResult is "ERROR"."""
 
     dq_rule_latest_result_computed_at: Union[int, None, UnsetType] = UNSET
     """Time (epoch) at which the latest rule result was evaluated."""
@@ -1215,6 +1219,9 @@ class DataQualityRuleAttributes(AssetAttributes):
     dq_rule_latest_result: Union[str, None, UnsetType] = UNSET
     """Latest result of the rule."""
 
+    dq_rule_latest_run_error_message: Union[str, None, UnsetType] = UNSET
+    """Why the latest run errored out, as the source reported it. Set only when ruleLatestResult is "ERROR"."""
+
     dq_rule_latest_result_computed_at: Union[int, None, UnsetType] = UNSET
     """Time (epoch) at which the latest rule result was evaluated."""
 
@@ -1487,6 +1494,7 @@ def _populate_data_quality_rule_attrs(
     attrs.dq_rule_source_sync_raw_error = obj.dq_rule_source_sync_raw_error
     attrs.dq_rule_source_synced_at = obj.dq_rule_source_synced_at
     attrs.dq_rule_latest_result = obj.dq_rule_latest_result
+    attrs.dq_rule_latest_run_error_message = obj.dq_rule_latest_run_error_message
     attrs.dq_rule_latest_result_computed_at = obj.dq_rule_latest_result_computed_at
     attrs.dq_rule_latest_result_fetched_at = obj.dq_rule_latest_result_fetched_at
     attrs.dq_rule_latest_metric_value = obj.dq_rule_latest_metric_value
@@ -1532,6 +1540,7 @@ def _extract_data_quality_rule_attrs(attrs: DataQualityRuleAttributes) -> dict:
     result["dq_rule_source_sync_raw_error"] = attrs.dq_rule_source_sync_raw_error
     result["dq_rule_source_synced_at"] = attrs.dq_rule_source_synced_at
     result["dq_rule_latest_result"] = attrs.dq_rule_latest_result
+    result["dq_rule_latest_run_error_message"] = attrs.dq_rule_latest_run_error_message
     result["dq_rule_latest_result_computed_at"] = (
         attrs.dq_rule_latest_result_computed_at
     )
@@ -1709,6 +1718,9 @@ DataQualityRule.DQ_RULE_SOURCE_SYNCED_AT = NumericField(
 )
 DataQualityRule.DQ_RULE_LATEST_RESULT = KeywordField(
     "dqRuleLatestResult", "dqRuleLatestResult"
+)
+DataQualityRule.DQ_RULE_LATEST_RUN_ERROR_MESSAGE = KeywordField(
+    "dqRuleLatestRunErrorMessage", "dqRuleLatestRunErrorMessage"
 )
 DataQualityRule.DQ_RULE_LATEST_RESULT_COMPUTED_AT = NumericField(
     "dqRuleLatestResultComputedAt", "dqRuleLatestResultComputedAt"
