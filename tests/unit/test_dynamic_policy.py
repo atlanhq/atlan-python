@@ -791,3 +791,40 @@ class TestAtlasRuleCeiling:
         assert built["entity"]["criterion"][0]["attributeName"] == (
             "connectionQualifiedName"
         )
+
+
+class TestUpdateNeedsThePolicysPersona:
+    """Atlas reaches the parent persona through ``access_control``.
+
+    ``get_by_guid`` drops relationships unless asked to keep them, and a policy
+    saved without one fails server-side with a NullPointerException, so the
+    update refuses it here instead.
+    """
+
+    @staticmethod
+    def _rules():
+        return [
+            DynamicPolicyRule(
+                attribute=DynamicPolicyAttribute.ASSET_TYPE,
+                operator=DynamicPolicyOperator.EQ,
+                value=["Table"],
+            )
+        ]
+
+    def test_a_policy_without_its_persona_is_refused(self):
+        policy = AuthPolicy()
+        policy.policy_service_name = "atlas_abac"
+        policy.connection_qualified_name = CONNECTION
+        with pytest.raises(InvalidRequestError, match="ignore_relationships=False"):
+            Persona.update_dynamic_metadata_policy(policy, rules=self._rules())
+
+    def test_a_policy_carrying_its_persona_is_updated(self):
+        policy = AuthPolicy()
+        policy.policy_service_name = "atlas_abac"
+        policy.connection_qualified_name = CONNECTION
+        persona = Persona()
+        persona.guid = "persona-1"
+        policy.access_control = persona
+        updated = Persona.update_dynamic_metadata_policy(policy, rules=self._rules())
+        assert updated.policy_filter_criteria
+        assert "__typeName.keyword" in updated.policy_filter_criteria

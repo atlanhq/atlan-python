@@ -20,6 +20,7 @@ from pyatlan.model.enums import (
 )
 from pyatlan.errors import ErrorCode
 from pyatlan.model.dynamic_policy import (
+    DYNAMIC_POLICY_SERVICE_NAME,
     DynamicPolicyRule,
     build_policy_filter_criteria,
     validate_metadata_actions,
@@ -118,7 +119,7 @@ class Persona(AccessControl):
         policy.policy_type = policy_type
         policy.policy_resource_category = AuthPolicyResourceCategory.CUSTOM.value
         policy.policy_resources = set()
-        policy.policy_service_name = "atlas_abac"
+        policy.policy_service_name = DYNAMIC_POLICY_SERVICE_NAME
         policy.policy_sub_category = "metadata"
         policy.connection_qualified_name = connection_qualified_name
         policy.policy_filter_criteria = build_policy_filter_criteria(
@@ -153,11 +154,22 @@ class Persona(AccessControl):
         whatever its resources already said.
         """
         validate_required_fields(["policy", "rules"], [policy, rules])
-        if policy.policy_service_name != "atlas_abac":
+        if policy.policy_service_name != DYNAMIC_POLICY_SERVICE_NAME:
             raise ErrorCode.INVALID_PARAMETER_VALUE.exception_with_parameters(
                 policy.policy_service_name or "atlas",
                 "policy",
                 "a dynamic metadata policy (policy_service_name 'atlas_abac')",
+            )
+        if policy.access_control is None:
+            # Atlas resolves a policy's parent persona through this
+            # relationship and fails with a server-side NullPointerException
+            # when it is absent. ``get_by_guid`` drops relationships unless
+            # asked to keep them, so say that rather than let the save 500.
+            raise ErrorCode.INVALID_PARAMETER_VALUE.exception_with_parameters(
+                "no access_control",
+                "policy",
+                "a policy read back with ignore_relationships=False, so it "
+                "still carries the persona it belongs to",
             )
         policy.policy_filter_criteria = build_policy_filter_criteria(
             rules,

@@ -144,6 +144,11 @@ MAX_RULES = 3
 #: rule-based policy, so the two have to be told apart before either is read.
 _ALL_ASSETS_SCOPE = "allAssets"
 
+#: ``policyServiceName`` on a dynamic (ABAC) metadata policy. A static policy
+#: carries ``"atlas"`` and stores no filter criteria, so reading one as a
+#: dynamic policy is a mistake worth being able to test for.
+DYNAMIC_POLICY_SERVICE_NAME = "atlas_abac"
+
 
 class DynamicPolicyRule:
     """One condition in a dynamic metadata policy.
