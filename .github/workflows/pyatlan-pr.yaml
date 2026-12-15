@@ -241,19 +241,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Python 3.9
-        uses: actions/setup-python@v5
-        with:
-          # Specify version as a string
-          # https://github.com/actions/setup-python/issues/160"
-          python-version: "3.9"
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v7
-
-      - name: Install dependencies
-        run: uv sync --group dev
-
+      # Connect BEFORE setup-python: twingate-connect runs install_twingate.py
+      # with a bare `python3`, and that script needs 3.10+ (`bytes | None` at
+      # runtime), so setup-python's older PATH python breaks it (application-sdk#5588).
       # Tenants are VPN-only: route the runner through Twingate before any tenant call (FND-5599).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -272,6 +262,20 @@ jobs:
         with:
           service-key: ${{ secrets.TWINGATE_SHARED_KEY }}
           mothership-url: ${{ secrets.ATLAN_BASE_URL }}
+
+      - name: Set up Python 3.9
+        uses: actions/setup-python@v5
+        with:
+          # Specify version as a string
+          # https://github.com/actions/setup-python/issues/160"
+          python-version: "3.9"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Install dependencies
+        run: uv sync --group dev
+
       - name: Run integration tests
         env: # Test tenant environment variables
           ATLAN_API_KEY: ${{ secrets.ATLAN_API_KEY }}
@@ -301,19 +305,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Python 3.9
-        uses: actions/setup-python@v5
-        with:
-          # Specify version as a string
-          # https://github.com/actions/setup-python/issues/160"
-          python-version: "3.9"
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v7
-
-      - name: Install dependencies
-        run: uv sync --group dev
-
+      # Connect BEFORE setup-python: twingate-connect runs install_twingate.py
+      # with a bare `python3`, and that script needs 3.10+ (`bytes | None` at
+      # runtime), so setup-python's older PATH python breaks it (application-sdk#5588).
       # Tenants are VPN-only: route the runner through Twingate before any tenant call (FND-5599).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -332,6 +326,20 @@ jobs:
         with:
           service-key: ${{ secrets.TWINGATE_SHARED_KEY }}
           mothership-url: ${{ secrets.ATLAN_BASE_URL }}
+
+      - name: Set up Python 3.9
+        uses: actions/setup-python@v5
+        with:
+          # Specify version as a string
+          # https://github.com/actions/setup-python/issues/160"
+          python-version: "3.9"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Install dependencies
+        run: uv sync --group dev
+
       - name: Run async integration tests
         env: # Test tenant environment variables
           ATLAN_API_KEY: ${{ secrets.ATLAN_API_KEY }}
@@ -437,17 +445,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v7
-
-      - name: Install dependencies
-        run: uv sync --group dev
-
+      # Connect BEFORE setup-python: twingate-connect runs install_twingate.py
+      # with a bare `python3`, and that script needs 3.10+ (`bytes | None` at
+      # runtime), so setup-python's older PATH python breaks it (application-sdk#5588).
       # Tenants are VPN-only: route the runner through Twingate before any tenant call (FND-5599).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -466,6 +466,18 @@ jobs:
         with:
           service-key: ${{ secrets.TWINGATE_SHARED_KEY }}
           mothership-url: ${{ secrets.ATLAN_BASE_URL }}
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Install dependencies
+        run: uv sync --group dev
+
       - name: Run v9 integration test
         env:
           ATLAN_API_KEY: ${{ secrets.ATLAN_API_KEY }}
@@ -491,17 +503,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v7
-
-      - name: Install dependencies
-        run: uv sync --group dev
-
+      # Connect BEFORE setup-python: twingate-connect runs install_twingate.py
+      # with a bare `python3`, and that script needs 3.10+ (`bytes | None` at
+      # runtime), so setup-python's older PATH python breaks it (application-sdk#5588).
       # Tenants are VPN-only: route the runner through Twingate before any tenant call (FND-5599).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -520,6 +524,18 @@ jobs:
         with:
           service-key: ${{ secrets.TWINGATE_SHARED_KEY }}
           mothership-url: ${{ secrets.ATLAN_BASE_URL }}
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Install dependencies
+        run: uv sync --group dev
+
       - name: Run v9 async integration test
         env:
           ATLAN_API_KEY: ${{ secrets.ATLAN_API_KEY }}

@@ -15,20 +15,9 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python-version }}
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v7
-
-      - name: Install dependencies
-        run: uv sync --group dev
-
-      - name: QA checks (ruff-format, ruff-lint, mypy)
-        run: uv run ./qa-checks
-
+      # Connect BEFORE setup-python: twingate-connect runs install_twingate.py
+      # with a bare `python3`, and that script needs 3.10+ (`bytes | None` at
+      # runtime), so setup-python's older PATH python breaks it (application-sdk#5588).
       # Tenants are VPN-only: route the runner through Twingate before any tenant call (FND-5599).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -47,6 +36,21 @@ jobs:
         with:
           service-key: ${{ secrets.TWINGATE_SHARED_KEY }}
           mothership-url: ${{ secrets.ATLAN_BASE_URL }}
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Install dependencies
+        run: uv sync --group dev
+
+      - name: QA checks (ruff-format, ruff-lint, mypy)
+        run: uv run ./qa-checks
+
       - name: Test with pytest
         env: # Or as an environment variable
           ATLAN_API_KEY: ${{ secrets.ATLAN_API_KEY }}
