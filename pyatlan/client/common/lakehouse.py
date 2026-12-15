@@ -127,16 +127,21 @@ class LakehouseQuery:
     ) -> None:
         """Raise the pyatlan error for a failed call, from the server's error envelope."""
         code: Any = status_code
-        message = text or ""
         request_id = headers.get(REQUEST_ID_HEADER, "")
         try:
-            detail = json.loads(text).get("detail")
-        except (ValueError, AttributeError):
-            detail = None
+            body = json.loads(text)
+        except ValueError:
+            body = None
+        detail = body.get("detail") if isinstance(body, dict) else None
         if isinstance(detail, dict):
             code = detail.get("error") or status_code
-            message = detail.get("message") or message
+            message = detail.get("message") or _first_line(text)
             request_id = detail.get("request_id") or request_id
+        elif body is not None:
+            message = _first_line(text)
+        else:
+            content_type = headers.get("Content-Type", "unknown content type")
+            message = f"non-JSON response ({content_type}): {_first_line(text)}"
         causes = []
         if request_id:
             causes.append(f"request_id={request_id}")
@@ -147,3 +152,13 @@ class LakehouseQuery:
             causes.append(f"http_status={status_code}")
         error = ERROR_CODE_FOR_HTTP_STATUS.get(status_code, ErrorCode.ERROR_PASSTHROUGH)
         raise error.exception_with_parameters(code, message, ", ".join(causes))
+
+
+_MAX_MESSAGE = 200
+
+
+def _first_line(text: str) -> str:
+    """The first non-empty line of a response body, capped, so an HTML error page
+    from a proxy does not flood the error message."""
+    line = next((ln.strip() for ln in (text or "").splitlines() if ln.strip()), "")
+    return line if len(line) <= _MAX_MESSAGE else line[:_MAX_MESSAGE] + "…"

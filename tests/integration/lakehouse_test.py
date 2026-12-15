@@ -3,7 +3,7 @@
 import pytest
 
 from pyatlan.client.atlan import AtlanClient
-from pyatlan.errors import InvalidRequestError
+from pyatlan.errors import AtlanError
 
 COUNT_BY_TYPE = (
     "SELECT asset_type, COUNT(*) AS assets FROM context_store.gold.assets "
@@ -53,5 +53,10 @@ def test_download_arrow(lakehouse, tmp_path):
 
 
 def test_invalid_sql_raises(lakehouse):
-    with pytest.raises(InvalidRequestError, match="CG_SQL_INVALID"):
+    # A missing table is CG_SQL_INVALID on remote microVM DuckDB and
+    # 502 CG_SQL_EXECUTION_FAILED on other engines.
+    with pytest.raises(AtlanError) as err:
         lakehouse.query("SELECT * FROM context_store.gold.no_such_table")
+    text = str(err.value)
+    assert "CG_SQL_INVALID" in text or "CG_SQL_EXECUTION_FAILED" in text
+    assert "request_id=" in text

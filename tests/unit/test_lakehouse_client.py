@@ -220,6 +220,22 @@ def test_non_json_error_body_is_kept(client):
     assert "bad gateway" in str(err.value)
 
 
+def test_an_html_error_page_is_cut_to_one_line(client):
+    page = (
+        "<!DOCTYPE html>\n<html><head><script>" + "x" * 5000 + "</script></head></html>"
+    )
+    lakehouse = client(
+        lambda r: httpx.Response(
+            404, text=page, headers={"Content-Type": "text/html; charset=UTF-8"}
+        )
+    )
+    with pytest.raises(Exception) as err:
+        lakehouse.query("SELECT 1")
+    text = str(err.value)
+    assert "non-JSON response (text/html; charset=UTF-8): <!DOCTYPE html>" in text
+    assert "<script>" not in text and len(text) < 1000
+
+
 def test_api_key_never_appears_in_errors(client):
     lakehouse = client(lambda r: _error(401, "CG_UNAUTHORIZED", "Sign in"))
     with pytest.raises(Exception) as err:
