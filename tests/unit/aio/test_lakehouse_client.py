@@ -7,7 +7,8 @@ import pytest
 
 from pyatlan.client.aio.client import AsyncAtlanClient
 from pyatlan.client.aio.lakehouse import AsyncLakehouseClient
-from pyatlan.errors import InvalidRequestError, PermissionError
+from pyatlan.client.common.lakehouse import ARROW_END_OF_STREAM
+from pyatlan.errors import ApiError, InvalidRequestError, PermissionError
 
 BASE = "https://test.atlan.com"
 
@@ -82,18 +83,53 @@ async def test_query_needs_sql():
 
 async def test_download_arrow(tmp_path):
     calls = []
-    lakehouse = _use(calls, lambda r: httpx.Response(200, content=b"ARROW-BYTES"))
+    lakehouse = _use(
+        calls,
+        lambda r: httpx.Response(200, content=b"ARROW-BYTES" + ARROW_END_OF_STREAM),
+    )
     target = tmp_path / "out.arrows"
     assert await lakehouse.download_arrow("SELECT 1", str(target)) == str(target)
-    assert target.read_bytes() == b"ARROW-BYTES"
+    assert target.read_bytes() == b"ARROW-BYTES" + ARROW_END_OF_STREAM
     assert json.loads(calls[0].content)["format"] == "arrow_stream"
 
 
-async def test_download_arrow_empty(tmp_path):
-    lakehouse = _use([], lambda r: httpx.Response(204))
+async def test_download_arrow_error_keeps_an_existing_file(tmp_path):
+    lakehouse = _use(
+        [],
+        lambda r: httpx.Response(
+            504,
+            json={"detail": {"error": "CG_QUERY_TIMEOUT", "message": "slow"}},
+        ),
+    )
     target = tmp_path / "out.arrows"
-    assert await lakehouse.download_arrow("SELECT 1", str(target)) is None
-    assert not target.exists()
+    target.write_bytes(b"previous result")
+    with pytest.raises(Exception):
+        await lakehouse.download_arrow("SELECT 1", str(target))
+    assert target.read_bytes() == b"previous result"
+    assert list(tmp_path.iterdir()) == [target]
+
+
+async def test_truncated_stream_raises(tmp_path):
+    lakehouse = _use([], lambda r: httpx.Response(200, content=b"ARROW" * 10))
+    with pytest.raises(ApiError, match="CG_STREAM_INCOMPLETE"):
+        await lakehouse.download_arrow("SELECT 1", str(tmp_path / "out.arrows"))
+    assert list(tmp_path.iterdir()) == []
+
+
+async def test_failures_after_the_query_ran_are_not_retried():
+    client = AsyncAtlanClient(base_url=BASE, api_key="test-api-key")
+    calls = []
+
+    def timeout(request):
+        calls.append(request)
+        return httpx.Response(
+            504, json={"detail": {"error": "CG_QUERY_TIMEOUT", "message": "slow"}}
+        )
+
+    client._async_session._transport._transport = httpx.MockTransport(timeout)
+    with pytest.raises(ApiError):
+        await client.lakehouse.query("SELECT 1")
+    assert len(calls) == 1
 
 
 async def test_query_arrow_returns_a_table():

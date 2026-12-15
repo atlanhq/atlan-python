@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import logging
 import os
 from typing import TYPE_CHECKING, Any, Dict, Optional
 
@@ -18,6 +19,8 @@ from pyatlan.model.lakehouse import LakehouseQueryResult, LakehouseStatus
 
 if TYPE_CHECKING:
     import pyarrow  # type: ignore[import-not-found, import-untyped, unused-ignore]
+
+LOGGER = logging.getLogger(__name__)
 
 
 class AsyncLakehouseClient:
@@ -49,7 +52,9 @@ class AsyncLakehouseClient:
         max_rows: Optional[int] = None,
     ) -> LakehouseQueryResult:
         """
-        Runs one read-only statement and returns its rows as JSON (at most 1,000).
+        Runs one read-only statement and returns its rows as JSON. The server
+        returns at most 1,000 rows as JSON: a larger ``max_rows`` is capped there
+        and the result says ``truncated=True``.
         """
         body = LakehouseQuery.build_body(sql, namespace, max_rows, FORMAT_JSON)
         response = await self._send(LAKEHOUSE_SQL_QUERY, body)
@@ -60,10 +65,11 @@ class AsyncLakehouseClient:
         sql: str,
         namespace: Optional[str] = None,
         max_rows: Optional[int] = None,
-    ) -> Optional["pyarrow.Table"]:
+    ) -> "pyarrow.Table":
         """
         Runs one read-only statement and returns the result as a ``pyarrow.Table``
-        (up to 10,000,000 rows), or ``None`` when it returned no rows. Requires ``pyarrow``.
+        (up to 10,000,000 rows; no rows gives a table with its columns and no
+        rows). Requires ``pyarrow``.
         """
         try:
             import pyarrow.ipc  # type: ignore[import-not-found, import-untyped, unused-ignore]
@@ -73,8 +79,7 @@ class AsyncLakehouseClient:
                 "or use download_arrow to save the stream to a file."
             ) from err
         buffer = io.BytesIO()
-        if not await self._stream_arrow(sql, namespace, max_rows, buffer):
-            return None
+        await self._stream_arrow(sql, namespace, max_rows, buffer)
         buffer.seek(0)
         return pyarrow.ipc.open_stream(buffer).read_all()
 
@@ -84,17 +89,22 @@ class AsyncLakehouseClient:
         file_path: str,
         namespace: Optional[str] = None,
         max_rows: Optional[int] = None,
-    ) -> Optional[str]:
+    ) -> str:
         """
         Runs one read-only statement and writes the Arrow IPC stream to a file as
-        it arrives. Returns ``file_path``, or ``None`` (and no file) when the query
-        returned no rows.
+        it arrives. The stream goes to a temporary file that is moved into place
+        only once complete, so a failed query never leaves a partial file or
+        changes an existing one. Returns ``file_path``.
         """
-        with open(file_path, "wb") as sink:
-            wrote = await self._stream_arrow(sql, namespace, max_rows, sink)
-        if not wrote:
-            os.remove(file_path)
-            return None
+        sink, temp_path = LakehouseQuery.temp_file_for(file_path)
+        try:
+            with sink:
+                await self._stream_arrow(sql, namespace, max_rows, sink)
+            os.replace(temp_path, file_path)
+        except BaseException:
+            if os.path.exists(temp_path):
+                os.remove(temp_path)
+            raise
         return file_path
 
     async def _stream_arrow(
@@ -103,35 +113,32 @@ class AsyncLakehouseClient:
         namespace: Optional[str],
         max_rows: Optional[int],
         sink: Any,
-    ) -> bool:
+    ) -> None:
         body = LakehouseQuery.build_body(sql, namespace, max_rows, FORMAT_ARROW_STREAM)
-        path, params = await self._prepare(LAKEHOUSE_SQL_QUERY, body)
-        params["headers"]["Accept"] = f"{ARROW_STREAM_CONTENT_TYPE}, application/json"
+        path, kwargs = await self._prepare(LAKEHOUSE_SQL_QUERY, body)
+        kwargs["headers"]["Accept"] = f"{ARROW_STREAM_CONTENT_TYPE}, application/json"
         async with self._client._async_session.stream(
-            LAKEHOUSE_SQL_QUERY.method.value,
-            path,
-            **params,
-            timeout=self._timeout(),
+            LAKEHOUSE_SQL_QUERY.method.value, path, **kwargs
         ) as response:
-            if response.status_code == 204:
-                return False
+            LOGGER.debug("HTTP Status: %s", response.status_code)
             if response.status_code != LAKEHOUSE_SQL_QUERY.expected_status:
                 await response.aread()
                 LakehouseQuery.raise_for_error(
                     response.status_code, response.text, response.headers
                 )
-            wrote = False
+            tail = b""
             async for chunk in response.aiter_bytes():
                 if chunk:
                     sink.write(chunk)
-                    wrote = True
-            return wrote
+                    tail = (tail + chunk)[-8:]
+            LakehouseQuery.check_complete(tail, response.headers)
 
     async def _send(self, api, body: Optional[Dict[str, Any]]):
-        path, params = await self._prepare(api, body)
+        path, kwargs = await self._prepare(api, body)
         response = await self._client._async_session.request(
-            api.method.value, path, **params, timeout=self._timeout()
+            api.method.value, path, **kwargs
         )
+        LOGGER.debug("HTTP Status: %s", response.status_code)
         if response.status_code != api.expected_status:
             LakehouseQuery.raise_for_error(
                 response.status_code, response.text, response.headers
@@ -141,9 +148,8 @@ class AsyncLakehouseClient:
     async def _prepare(self, api, body: Optional[Dict[str, Any]]):
         path = self._client._create_path(api)
         params = await self._client._create_params(api, None, body)
-        return path, params
-
-    def _timeout(self):
-        return LakehouseQuery.timeout(
-            self._client.connect_timeout, self._client.read_timeout
+        if LOGGER.isEnabledFor(logging.DEBUG):
+            LOGGER.debug("Call         : %s %s", api.method, path)
+        return path, LakehouseQuery.request_kwargs(
+            params, self._client.connect_timeout, self._client.read_timeout
         )

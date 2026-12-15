@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import logging
 import os
 from typing import TYPE_CHECKING, Any, Dict, Optional
 
@@ -19,6 +20,8 @@ from pyatlan.model.lakehouse import LakehouseQueryResult, LakehouseStatus
 if TYPE_CHECKING:
     import pyarrow  # type: ignore[import-not-found, import-untyped, unused-ignore]
 
+LOGGER = logging.getLogger(__name__)
+
 
 class LakehouseClient:
     """
@@ -27,6 +30,10 @@ class LakehouseClient:
 
     The caller must hold the tenant's **Lakehouse Query** persona; for an API
     token, attach the persona to the token.
+
+    Calls use their own retry policy: only rate limits (429) and failed
+    connections are retried, because any other failure would run the query again
+    for nothing.
     """
 
     def __init__(self, client: Any):
@@ -55,8 +62,9 @@ class LakehouseClient:
     ) -> LakehouseQueryResult:
         """
         Runs one read-only statement (SELECT, WITH or DESCRIBE) and returns its
-        rows as JSON. Results are capped at 1,000 rows; use :meth:`query_arrow`
-        or :meth:`download_arrow` for more.
+        rows as JSON. The server returns at most 1,000 rows as JSON: a larger
+        ``max_rows`` is capped there and the result says ``truncated=True``. Use
+        :meth:`query_arrow` or :meth:`download_arrow` for more.
 
         :param sql: the statement to run, in DuckDB SQL
         :param namespace: default schema for unqualified table names, e.g. ``gold``
@@ -72,16 +80,18 @@ class LakehouseClient:
         sql: str,
         namespace: Optional[str] = None,
         max_rows: Optional[int] = None,
-    ) -> Optional["pyarrow.Table"]:
+    ) -> "pyarrow.Table":
         """
         Runs one read-only statement and returns the result as a ``pyarrow.Table``,
-        streamed as Apache Arrow IPC (up to 10,000,000 rows). Requires ``pyarrow``.
+        streamed as Apache Arrow IPC (up to 10,000,000 rows). A query with no rows
+        returns a table with its columns and no rows. Requires ``pyarrow``.
 
         :param sql: the statement to run, in DuckDB SQL
         :param namespace: default schema for unqualified table names
         :param max_rows: return at most this many rows (1 to 10,000,000)
-        :returns: the result table, or ``None`` when the query returned no rows
-        :raises AtlanError: on any API communication issue, including SQL errors
+        :returns: the result table
+        :raises AtlanError: on any API communication issue, including SQL errors,
+            and when the stream ends before its end-of-stream marker
         """
         try:
             import pyarrow.ipc  # type: ignore[import-not-found, import-untyped, unused-ignore]
@@ -91,8 +101,7 @@ class LakehouseClient:
                 "or use download_arrow to save the stream to a file."
             ) from err
         buffer = io.BytesIO()
-        if not self._stream_arrow(sql, namespace, max_rows, buffer):
-            return None
+        self._stream_arrow(sql, namespace, max_rows, buffer)
         buffer.seek(0)
         return pyarrow.ipc.open_stream(buffer).read_all()
 
@@ -102,24 +111,33 @@ class LakehouseClient:
         file_path: str,
         namespace: Optional[str] = None,
         max_rows: Optional[int] = None,
-    ) -> Optional[str]:
+    ) -> str:
         """
         Runs one read-only statement and writes the Arrow IPC stream to a file as
         it arrives, without holding the result in memory. Read the file with
         pyarrow, DuckDB or Polars.
 
+        The stream is written to a temporary file next to ``file_path`` and moved
+        into place only once it is complete, so a failed query never leaves a
+        partial file or changes an existing one.
+
         :param sql: the statement to run, in DuckDB SQL
         :param file_path: where to write the stream
         :param namespace: default schema for unqualified table names
         :param max_rows: return at most this many rows (1 to 10,000,000)
-        :returns: ``file_path``, or ``None`` (and no file) when the query returned no rows
-        :raises AtlanError: on any API communication issue, including SQL errors
+        :returns: ``file_path``
+        :raises AtlanError: on any API communication issue, including SQL errors,
+            and when the stream ends before its end-of-stream marker
         """
-        with open(file_path, "wb") as sink:
-            wrote = self._stream_arrow(sql, namespace, max_rows, sink)
-        if not wrote:
-            os.remove(file_path)
-            return None
+        sink, temp_path = LakehouseQuery.temp_file_for(file_path)
+        try:
+            with sink:
+                self._stream_arrow(sql, namespace, max_rows, sink)
+            os.replace(temp_path, file_path)
+        except BaseException:
+            if os.path.exists(temp_path):
+                os.remove(temp_path)
+            raise
         return file_path
 
     def _stream_arrow(
@@ -128,35 +146,30 @@ class LakehouseClient:
         namespace: Optional[str],
         max_rows: Optional[int],
         sink: Any,
-    ) -> bool:
+    ) -> None:
         body = LakehouseQuery.build_body(sql, namespace, max_rows, FORMAT_ARROW_STREAM)
-        path, params = self._prepare(LAKEHOUSE_SQL_QUERY, body)
-        params["headers"]["Accept"] = f"{ARROW_STREAM_CONTENT_TYPE}, application/json"
+        path, kwargs = self._prepare(LAKEHOUSE_SQL_QUERY, body)
+        kwargs["headers"]["Accept"] = f"{ARROW_STREAM_CONTENT_TYPE}, application/json"
         with self._client._session.stream(
-            LAKEHOUSE_SQL_QUERY.method.value,
-            path,
-            **params,
-            timeout=self._timeout(),
+            LAKEHOUSE_SQL_QUERY.method.value, path, **kwargs
         ) as response:
-            if response.status_code == 204:
-                return False
+            LOGGER.debug("HTTP Status: %s", response.status_code)
             if response.status_code != LAKEHOUSE_SQL_QUERY.expected_status:
                 response.read()
                 LakehouseQuery.raise_for_error(
                     response.status_code, response.text, response.headers
                 )
-            wrote = False
+            tail = b""
             for chunk in response.iter_bytes():
                 if chunk:
                     sink.write(chunk)
-                    wrote = True
-            return wrote
+                    tail = (tail + chunk)[-8:]
+            LakehouseQuery.check_complete(tail, response.headers)
 
     def _send(self, api, body: Optional[Dict[str, Any]]):
-        path, params = self._prepare(api, body)
-        response = self._client._session.request(
-            api.method.value, path, **params, timeout=self._timeout()
-        )
+        path, kwargs = self._prepare(api, body)
+        response = self._client._session.request(api.method.value, path, **kwargs)
+        LOGGER.debug("HTTP Status: %s", response.status_code)
         if response.status_code != api.expected_status:
             LakehouseQuery.raise_for_error(
                 response.status_code, response.text, response.headers
@@ -166,9 +179,8 @@ class LakehouseClient:
     def _prepare(self, api, body: Optional[Dict[str, Any]]):
         path = self._client._create_path(api)
         params = self._client._create_params(api, None, body)
-        return path, params
-
-    def _timeout(self):
-        return LakehouseQuery.timeout(
-            self._client.connect_timeout, self._client.read_timeout
+        if LOGGER.isEnabledFor(logging.DEBUG):
+            LOGGER.debug("Call         : %s %s", api.method, path)
+        return path, LakehouseQuery.request_kwargs(
+            params, self._client.connect_timeout, self._client.read_timeout
         )
