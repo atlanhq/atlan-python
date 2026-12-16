@@ -53,6 +53,7 @@ from pyatlan.client.impersonate import ImpersonationClient
 from pyatlan.client.oauth import OAuthTokenManager
 from pyatlan.client.oauth_client import OAuthClient
 from pyatlan.client.open_lineage import OpenLineageClient
+from pyatlan.client.lakehouse import LakehouseClient
 from pyatlan.client.query import QueryClient
 from pyatlan.client.requests import RequestsClient
 from pyatlan.client.role import RoleClient
@@ -173,6 +174,7 @@ class AtlanClient(BaseSettings):
     _user_client: Optional[UserClient] = PrivateAttr(default=None)
     _impersonate_client: Optional[ImpersonationClient] = PrivateAttr(default=None)
     _query_client: Optional[QueryClient] = PrivateAttr(default=None)
+    _lakehouse_client: Optional[LakehouseClient] = PrivateAttr(default=None)
     _task_client: Optional[TaskClient] = PrivateAttr(default=None)
     _sso_client: Optional[SSOClient] = PrivateAttr(default=None)
     _file_client: Optional[FileClient] = PrivateAttr(default=None)
@@ -392,6 +394,12 @@ class AtlanClient(BaseSettings):
         if self._query_client is None:
             self._query_client = QueryClient(client=self)
         return self._query_client
+
+    @property
+    def lakehouse(self) -> LakehouseClient:
+        if self._lakehouse_client is None:
+            self._lakehouse_client = LakehouseClient(client=self)
+        return self._lakehouse_client
 
     @property
     def inbox(self) -> ApprovalWorkflowClient:

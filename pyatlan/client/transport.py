@@ -23,6 +23,11 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+#: A request may carry its own retry policy in ``request.extensions[RETRY_EXTENSION]``;
+#: the transport then uses it instead of the client-wide one.
+RETRY_EXTENSION = "pyatlan_retry"
+
+
 class PyatlanSyncTransport(httpx.BaseTransport):
     """
     A synchronous transport that wraps httpx.HTTPTransport with retry logic.
@@ -81,9 +86,10 @@ class PyatlanSyncTransport(httpx.BaseTransport):
         """
         logger.debug("handle_request started request=%s", request)
 
-        if self.retry.is_retryable_method(request.method):
+        retry = request.extensions.get(RETRY_EXTENSION) or self.retry
+        if retry.is_retryable_method(request.method):
             send_method = partial(self._transport.handle_request)
-            response = self._retry_operation(request, send_method)
+            response = self._retry_operation(request, send_method, retry)
         else:
             response = self._transport.handle_request(request)
 
@@ -96,9 +102,10 @@ class PyatlanSyncTransport(httpx.BaseTransport):
         self,
         request: httpx.Request,
         send_method: partial,
+        retry: Optional[Retry] = None,
     ) -> httpx.Response:
         """Execute a request with retry logic."""
-        retry = self.retry
+        retry = retry or self.retry
         response: Union[httpx.Response, httpx.HTTPError, None] = None
 
         while True:
@@ -204,9 +211,10 @@ class PyatlanAsyncTransport(httpx.AsyncBaseTransport):
         """
         logger.debug("handle_async_request started request=%s", request)
 
-        if self.retry.is_retryable_method(request.method):
+        retry = request.extensions.get(RETRY_EXTENSION) or self.retry
+        if retry.is_retryable_method(request.method):
             send_method = partial(self._transport.handle_async_request)
-            response = await self._retry_operation_async(request, send_method)
+            response = await self._retry_operation_async(request, send_method, retry)
         else:
             response = await self._transport.handle_async_request(request)
 
@@ -219,9 +227,10 @@ class PyatlanAsyncTransport(httpx.AsyncBaseTransport):
         self,
         request: httpx.Request,
         send_method: partial,
+        retry: Optional[Retry] = None,
     ) -> httpx.Response:
         """Execute an async request with retry logic."""
-        retry = self.retry
+        retry = retry or self.retry
         response: Union[httpx.Response, httpx.HTTPError, None] = None
 
         while True:

@@ -139,6 +139,18 @@ RUN_QUERY = API(
     produces=EVENT_STREAM,
 )
 
+# Lakehouse SQL API (read-only SQL on the tenant's metadata lakehouse)
+LAKEHOUSE_API = "compute/v1"
+LAKEHOUSE_STATUS = API(
+    f"{LAKEHOUSE_API}/status", HTTPMethod.GET, HTTPStatus.OK, endpoint=EndPoint.HEKA
+)
+LAKEHOUSE_SQL_QUERY = API(
+    f"{LAKEHOUSE_API}/sql-queries",
+    HTTPMethod.POST,
+    HTTPStatus.OK,
+    endpoint=EndPoint.HEKA,
+)
+
 # File upload APIs
 UPLOAD_IMAGE = API(
     IMAGE_API, HTTPMethod.POST, HTTPStatus.OK, endpoint=EndPoint.HERACLES

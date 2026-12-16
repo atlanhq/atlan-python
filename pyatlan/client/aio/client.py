@@ -46,6 +46,7 @@ from pyatlan.client.aio.impersonate import AsyncImpersonationClient
 from pyatlan.client.aio.oauth import AsyncOAuthTokenManager
 from pyatlan.client.aio.oauth_client import AsyncOAuthClient
 from pyatlan.client.aio.open_lineage import AsyncOpenLineageClient
+from pyatlan.client.aio.lakehouse import AsyncLakehouseClient
 from pyatlan.client.aio.query import AsyncQueryClient
 from pyatlan.client.aio.requests import AsyncRequestsClient
 from pyatlan.client.aio.role import AsyncRoleClient
@@ -111,6 +112,7 @@ class AsyncAtlanClient(AtlanClient):
         default=None
     )
     _async_query_client: Optional[AsyncQueryClient] = PrivateAttr(default=None)
+    _async_lakehouse_client: Optional[AsyncLakehouseClient] = PrivateAttr(default=None)
     _async_role_client: Optional[AsyncRoleClient] = PrivateAttr(default=None)
     _async_search_log_client: Optional[AsyncSearchLogClient] = PrivateAttr(default=None)
     _async_sso_client: Optional[AsyncSSOClient] = PrivateAttr(default=None)
@@ -336,6 +338,13 @@ class AsyncAtlanClient(AtlanClient):
         if self._async_query_client is None:
             self._async_query_client = AsyncQueryClient(self)  # type: ignore[arg-type]
         return self._async_query_client
+
+    @property
+    def lakehouse(self) -> AsyncLakehouseClient:  # type: ignore[override]
+        """Get async lakehouse SQL client with same API as sync"""
+        if self._async_lakehouse_client is None:
+            self._async_lakehouse_client = AsyncLakehouseClient(self)
+        return self._async_lakehouse_client
 
     @property
     def role(self) -> AsyncRoleClient:  # type: ignore[override]
@@ -976,6 +985,7 @@ class AsyncAtlanClient(AtlanClient):
         self._async_impersonate_client = None
         self._async_open_lineage_client = None
         self._async_query_client = None
+        self._async_lakehouse_client = None
         self._async_role_client = None
         self._async_search_log_client = None
         self._async_sso_client = None
