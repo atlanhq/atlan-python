@@ -22,6 +22,7 @@ SLUG = "atlan-standard-lineage-1700000000-Abcd1234"
 BQ1 = "default/bigquery/1700000001"
 BQ2 = "default/bigquery/1700000002"
 BQ3 = "default/bigquery/1700000003"
+BQ_UUID = "default/bigquery/0f3b2c4e-6d7a-4b1c-9e8f-123456789abc"
 
 # The workflow's own connection, as it comes back on the persisted DAG. Every
 # attribute matters: the create-connection node republishes this entity, so a
@@ -113,6 +114,30 @@ def test_malformed_qualified_name_is_rejected():
         AtlanStandardLineage(Mock()).connections(["bigquery/1700000001"])
 
 
+@pytest.mark.parametrize(
+    "qualified_name",
+    [
+        "default/bigquery/1700000001/extra",
+        "default/bigquery/",
+        "default//1700000001",
+    ],
+)
+def test_wrong_segment_count_is_rejected(qualified_name):
+    with pytest.raises(ValueError, match="not a connection qualified name"):
+        AtlanStandardLineage(Mock()).connections([qualified_name])
+
+
+def test_connection_id_need_not_be_an_epoch():
+    """The UI mints an epoch, but a connection published through the API can carry
+    any id (a UUID, say). Atlan accepts those, so the builder must too."""
+    builder = AtlanStandardLineage(Mock()).connections([BQ1, BQ_UUID])
+    assert builder._metadata["connector"] == "bigquery"
+    assert json.loads(builder._metadata["cross_connection_qualified_names"]) == [
+        BQ1,
+        BQ_UUID,
+    ]
+
+
 # ── reading an existing workflow ────────────────────────────────────────────
 def test_get_connections_reads_a_native_list():
     """Once the Automation Engine renders the DAG the value is a real list."""
@@ -180,6 +205,17 @@ def test_add_connections_appends_and_keeps_the_rest():
         BQ2,
         BQ3,
     ]
+
+
+def test_add_connections_accepts_a_uuid_named_connection():
+    """Onboarding a connection whose id is not an epoch must not fail the whole
+    update: the scope is validated as one list, so one such name used to block
+    every re-scope of the workflow."""
+    client = _client([BQ1, BQ2])
+    AtlanStandardLineage(client).add_connections(SLUG, [BQ_UUID])
+    sent = _sent_inputs(client)
+    assert sent["connector"] == "bigquery"
+    assert json.loads(sent["cross_connection_qualified_names"]) == [BQ1, BQ2, BQ_UUID]
 
 
 def test_add_connections_is_idempotent():
