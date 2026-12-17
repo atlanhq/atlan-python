@@ -373,6 +373,18 @@ class SnowflakeSemanticLogicalTable(SemanticEntity):
     """
     TBC
     """
+    SNOWFLAKE_SEMANTIC_REFERENCED_TABLES: ClassVar[RelationField] = RelationField(
+        "snowflakeSemanticReferencedTables"
+    )
+    """
+    Logical tables this logical table joins to, as the side holding the foreign keys.
+    """
+    SNOWFLAKE_SEMANTIC_REFERENCING_TABLES: ClassVar[RelationField] = RelationField(
+        "snowflakeSemanticReferencingTables"
+    )
+    """
+    Logical tables that join to this logical table, which is the referenced side.
+    """
     DBT_TESTS: ClassVar[RelationField] = RelationField("dbtTests")
     """
     TBC
@@ -450,6 +462,8 @@ class SnowflakeSemanticLogicalTable(SemanticEntity):
         "dbt_models",
         "sql_insight_outgoing_joins",
         "snowflake_semantic_logical_tables",
+        "snowflake_semantic_referenced_tables",
+        "snowflake_semantic_referencing_tables",
         "dbt_tests",
         "snowflake_semantic_view",
         "sql_dbt_sources",
@@ -1220,6 +1234,52 @@ class SnowflakeSemanticLogicalTable(SemanticEntity):
         )
 
     @property
+    def snowflake_semantic_referenced_tables(
+        self,
+    ) -> Optional[List[SnowflakeSemanticLogicalTable]]:
+        return (
+            None
+            if self.attributes is None
+            else self.attributes.snowflake_semantic_referenced_tables
+        )
+
+    @snowflake_semantic_referenced_tables.setter
+    def snowflake_semantic_referenced_tables(
+        self,
+        snowflake_semantic_referenced_tables: Optional[
+            List[SnowflakeSemanticLogicalTable]
+        ],
+    ):
+        if self.attributes is None:
+            self.attributes = self.Attributes()
+        self.attributes.snowflake_semantic_referenced_tables = (
+            snowflake_semantic_referenced_tables
+        )
+
+    @property
+    def snowflake_semantic_referencing_tables(
+        self,
+    ) -> Optional[List[SnowflakeSemanticLogicalTable]]:
+        return (
+            None
+            if self.attributes is None
+            else self.attributes.snowflake_semantic_referencing_tables
+        )
+
+    @snowflake_semantic_referencing_tables.setter
+    def snowflake_semantic_referencing_tables(
+        self,
+        snowflake_semantic_referencing_tables: Optional[
+            List[SnowflakeSemanticLogicalTable]
+        ],
+    ):
+        if self.attributes is None:
+            self.attributes = self.Attributes()
+        self.attributes.snowflake_semantic_referencing_tables = (
+            snowflake_semantic_referencing_tables
+        )
+
+    @property
     def dbt_tests(self) -> Optional[List[DbtTest]]:
         return None if self.attributes is None else self.attributes.dbt_tests
 
@@ -1373,6 +1433,12 @@ class SnowflakeSemanticLogicalTable(SemanticEntity):
             default=None, description=""
         )  # relationship
         snowflake_semantic_logical_tables: Optional[
+            List[SnowflakeSemanticLogicalTable]
+        ] = Field(default=None, description="")  # relationship
+        snowflake_semantic_referenced_tables: Optional[
+            List[SnowflakeSemanticLogicalTable]
+        ] = Field(default=None, description="")  # relationship
+        snowflake_semantic_referencing_tables: Optional[
             List[SnowflakeSemanticLogicalTable]
         ] = Field(default=None, description="")  # relationship
         dbt_tests: Optional[List[DbtTest]] = Field(
