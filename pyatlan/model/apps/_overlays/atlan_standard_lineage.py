@@ -29,8 +29,12 @@ if TYPE_CHECKING:
     from pyatlan.model.app import AppResponse
     from pyatlan.model.apps._base import AppInput
 
-#: A connection qualified name is ``default/{connector}/{epoch}``.
-_CONNECTION_QN = re.compile(r"^default/([^/]+)/\d+$")
+#: A connection qualified name is ``default/{connector}/{id}``. The UI mints an
+#: epoch for the id, but a connection published through the API can carry any
+#: id (a UUID, for instance), and the lineage app accepts whatever is there: it
+#: only requires three non-empty segments and reads the connector from the
+#: middle one. Match that, so a connection Atlan accepts is not refused here.
+_CONNECTION_QN = re.compile(r"^default/([^/]+)/[^/]+$")
 
 #: The connector of the workflow's *own* connection — distinct from the
 #: ``connector`` input, which names the connector of the connections in scope.
@@ -45,7 +49,7 @@ def _connector_of(qualified_name: str) -> str:
     if not match:
         raise ValueError(
             f"{qualified_name!r} is not a connection qualified name "
-            "(expected 'default/{connector}/{epoch}')"
+            "(expected 'default/{connector}/{id}')"
         )
     return match.group(1)
 
