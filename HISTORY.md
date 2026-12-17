@@ -1,3 +1,11 @@
+## 11.11.1 (December 17, 2026)
+
+One fix ships here, so this is a patch release: the Standard Lineage builder no longer refuses a connection whose id is not a timestamp.
+
+### Bug Fixes
+
+- **Standard Lineage accepts any connection id in its scope**: `AtlanStandardLineage.connections()`, `add_connections()`, `remove_connections()` and `set_connections()` checked every connection qualified name against `default/{connector}/{epoch}`, digits only. The UI mints an epoch for a new connection, but a connection published through the API carries whatever id the publisher chose, a UUID for instance, and Atlan accepts both: the lineage app wants three non-empty segments with the connector in the middle, and nothing else on the server reads the id. Because the scope is validated as one list, a single such connection failed `add_connections` for the whole workflow with `ValueError: ... is not a connection qualified name`, before anything was sent. The id is now any non-empty segment, matching the server and the base app builder; two- and four-segment names are still refused. A new integration test re-scopes a live workflow with UUID-named connections. (AICHAT-2352)
+
 ## 11.11.0 (December 16, 2026)
 
 Two additions to the public API ship here, so this is a minor release: a persona can now carry a metadata policy that describes the assets it covers instead of listing them, and `client.lakehouse` runs read-only SQL against the tenant's metadata lakehouse.
