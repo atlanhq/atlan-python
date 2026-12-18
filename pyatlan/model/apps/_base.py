@@ -565,6 +565,12 @@ class AppBuilder:
         return {"typeName": "Connection", "attributes": attrs}
 
     def _create(self, *, name: Optional[str], run: bool, schedule: Optional[Any]):
+        # Same admin checks as Connection.creator(), before anything is vaulted or
+        # saved: the server accepts unknown admins, and the bad value only fails
+        # later, in every scheduled run's publish step (connection create 404).
+        self._client.user_cache.validate_names(names=self._admin_users)
+        self._client.role_cache.validate_idstrs(idstrs=self._admin_roles)
+        self._client.group_cache.validate_aliases(aliases=self._admin_groups)
         epoch = int(time.time())
         qn = (
             self._connection_qualified_name or f"default/{self._CONNECTOR_NAME}/{epoch}"

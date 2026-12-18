@@ -63,6 +63,26 @@ def test_builder_create_path(cls):
     assert out["credential_guid"] == "g"
 
 
+def test_create_validates_connection_admins(client):
+    # Same checks Connection.creator() runs, so a bad admin fails here instead of
+    # in every scheduled run's publish step (a credential guid passed as a role).
+    BigqueryCrawler(client).connection(
+        name="c", admin_users=["u"], admin_groups=["g"], admin_roles=["r"]
+    ).credential_guid("cred").create()
+    client.user_cache.validate_names.assert_called_once_with(names=["u"])
+    client.group_cache.validate_aliases.assert_called_once_with(aliases=["g"])
+    client.role_cache.validate_idstrs.assert_called_once_with(idstrs=["r"])
+
+
+def test_create_rejects_unknown_admin_role_before_any_write(client):
+    client.role_cache.validate_idstrs.side_effect = ValueError("role not found")
+    with pytest.raises(ValueError, match="role not found"):
+        BigqueryCrawler(client).connection(
+            name="c", admin_roles=["cred"]
+        ).credential_guid("cred").run()
+    client.app.create.assert_not_called()
+
+
 @pytest.mark.parametrize("cls", BUILDERS, ids=BUILDER_IDS)
 def test_builder_has_at_least_one_credential_method(cls):
     # Each builder should expose either a generated auth method or inherit the
