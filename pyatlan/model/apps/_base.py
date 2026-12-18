@@ -425,6 +425,7 @@ class AppBuilder:
         """
         if not self._update_slug:
             raise ValueError("call load(slug) before update()")
+        self._validate_admins()
         # Builder setters key off the configmap's field ids, which for most apps
         # are hyphenated (e.g. "miner-start-time-epoch"), while load() populated
         # _metadata with the workflow's stored arg keys — the underscore field
@@ -564,13 +565,16 @@ class AppBuilder:
             attrs["defaultCredentialGuid"] = self._credential_guid
         return {"typeName": "Connection", "attributes": attrs}
 
-    def _create(self, *, name: Optional[str], run: bool, schedule: Optional[Any]):
-        # Same admin checks as Connection.creator(), before anything is vaulted or
-        # saved: the server accepts unknown admins, and the bad value only fails
-        # later, in every scheduled run's publish step (connection create 404).
+    def _validate_admins(self):
+        """Same admin checks as Connection.creator(), run before anything is
+        vaulted or saved: the server accepts unknown admins, and the bad value only
+        fails later, in every scheduled run's publish step (connection create 404)."""
         self._client.user_cache.validate_names(names=self._admin_users)
         self._client.role_cache.validate_idstrs(idstrs=self._admin_roles)
         self._client.group_cache.validate_aliases(aliases=self._admin_groups)
+
+    def _create(self, *, name: Optional[str], run: bool, schedule: Optional[Any]):
+        self._validate_admins()
         epoch = int(time.time())
         qn = (
             self._connection_qualified_name or f"default/{self._CONNECTOR_NAME}/{epoch}"

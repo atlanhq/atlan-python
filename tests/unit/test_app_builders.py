@@ -83,6 +83,19 @@ def test_create_rejects_unknown_admin_role_before_any_write(client):
     client.app.create.assert_not_called()
 
 
+def test_update_rejects_unknown_admin_role_before_any_write(client):
+    client.app.get.return_value.dict.return_value = {
+        "dag": {"extract": {"inputs": {"args": {}}}}
+    }
+    client.role_cache.validate_idstrs.side_effect = ValueError("role not found")
+    with pytest.raises(ValueError, match="role not found"):
+        BigqueryCrawler(client).load("slug-1").connection(
+            name="c", admin_roles=["cred"]
+        ).update()
+    client.role_cache.validate_idstrs.assert_called_once_with(idstrs=["cred"])
+    client.app.update.assert_not_called()
+
+
 @pytest.mark.parametrize("cls", BUILDERS, ids=BUILDER_IDS)
 def test_builder_has_at_least_one_credential_method(cls):
     # Each builder should expose either a generated auth method or inherit the
