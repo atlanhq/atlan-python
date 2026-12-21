@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, Mock, patch
 import pytest
 
 from pyatlan.client.aio.client import AsyncAtlanClient
+from pyatlan.client.constants import GET_TOKEN
 from pyatlan.errors import AuthenticationError, PermissionError
 from pyatlan.model.role import RoleResponse
 
@@ -94,6 +95,138 @@ async def test_later_request_can_refresh_again_after_non_401_response():
             client._async_session, "request", new=AsyncMock(side_effect=handler)
         ):
             with pytest.raises(PermissionError):
+                await client.role.get(limit=1)
+            response = await client.role.get(limit=1)
+
+        assert isinstance(response, RoleResponse)
+        assert len(impersonations) == 2
+
+
+async def test_impersonation_401_does_not_start_a_second_refresh():
+    async with AsyncAtlanClient() as client:
+        client._user_id = "user@example.com"
+        impersonations = []
+        target_requests = []
+
+        async def impersonate_user(user_id):
+            impersonations.append(user_id)
+            if len(impersonations) > 1:
+                raise RuntimeError("token refresh recursed")
+            return await client._call_api(
+                GET_TOKEN, request_obj={"grant_type": "token-exchange"}
+            )
+
+        user_client = Mock()
+        user_client.user = AsyncMock(side_effect=impersonate_user)
+        client._async_impersonate_client = user_client
+
+        async def handler(**request_kwargs):
+            path = request_kwargs["url"]
+            if "typedefs" in path:
+                return _response(200, STRUCT_TYPEDEFS)
+            if "openid-connect/token" in path:
+                return _response(
+                    401, {"errorCode": "401-000", "errorMessage": "Unauthorized"}
+                )
+            target_requests.append(path)
+            return _response(
+                401, {"errorCode": "401-000", "errorMessage": "Unauthorized"}
+            )
+
+        with patch.object(
+            client._async_session, "request", new=AsyncMock(side_effect=handler)
+        ):
+            with pytest.raises(AuthenticationError):
+                await client.role.get(limit=1)
+
+        assert len(impersonations) == 1
+        assert len(target_requests) == 1
+
+
+async def test_token_exchange_401_after_escalation_does_not_start_a_second_refresh():
+    async with AsyncAtlanClient() as client:
+        client._user_id = "user@example.com"
+        impersonations = []
+
+        async def impersonate_user(user_id):
+            impersonations.append(user_id)
+            if len(impersonations) > 1:
+                raise RuntimeError("token refresh recursed")
+            await client._call_api(
+                GET_TOKEN, request_obj={"grant_type": "client_credentials"}
+            )
+            return await client._call_api(
+                GET_TOKEN, request_obj={"grant_type": "token-exchange"}
+            )
+
+        user_client = Mock()
+        user_client.user = AsyncMock(side_effect=impersonate_user)
+        client._async_impersonate_client = user_client
+
+        async def handler(**request_kwargs):
+            path = request_kwargs["url"]
+            if "typedefs" in path:
+                return _response(200, STRUCT_TYPEDEFS)
+            if "openid-connect/token" in path:
+                data = request_kwargs.get("data") or {}
+                if data.get("grant_type") == "client_credentials":
+                    return _response(200, {"accessToken": "argo-token"})
+                return _response(
+                    401, {"errorCode": "401-000", "errorMessage": "Unauthorized"}
+                )
+            return _response(
+                401, {"errorCode": "401-000", "errorMessage": "Unauthorized"}
+            )
+
+        with patch.object(
+            client._async_session, "request", new=AsyncMock(side_effect=handler)
+        ):
+            with pytest.raises(AuthenticationError):
+                await client.role.get(limit=1)
+
+        assert len(impersonations) == 1
+
+
+async def test_failed_impersonation_allows_later_request_to_refresh():
+    async with AsyncAtlanClient() as client:
+        client._user_id = "user@example.com"
+        impersonations = []
+
+        async def impersonate_user(user_id):
+            impersonations.append(user_id)
+            if len(impersonations) > 2:
+                raise RuntimeError("token refresh recursed")
+            raw = await client._call_api(
+                GET_TOKEN, request_obj={"grant_type": "token-exchange"}
+            )
+            return raw["accessToken"]
+
+        user_client = Mock()
+        user_client.user = AsyncMock(side_effect=impersonate_user)
+        client._async_impersonate_client = user_client
+
+        target_responses = [
+            _response(401, {"errorCode": "401-000", "errorMessage": "Unauthorized"}),
+            _response(401, {"errorCode": "401-000", "errorMessage": "Unauthorized"}),
+            _response(200, {"records": []}),
+        ]
+
+        async def handler(**request_kwargs):
+            path = request_kwargs["url"]
+            if "typedefs" in path:
+                return _response(200, STRUCT_TYPEDEFS)
+            if "openid-connect/token" in path:
+                if len(impersonations) == 1:
+                    return _response(
+                        401, {"errorCode": "401-000", "errorMessage": "Unauthorized"}
+                    )
+                return _response(200, {"accessToken": "refreshed-token"})
+            return target_responses.pop(0)
+
+        with patch.object(
+            client._async_session, "request", new=AsyncMock(side_effect=handler)
+        ):
+            with pytest.raises(AuthenticationError):
                 await client.role.get(limit=1)
             response = await client.role.get(limit=1)
 

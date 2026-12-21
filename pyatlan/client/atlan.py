@@ -152,6 +152,9 @@ class AtlanClient(BaseSettings):
     proxy: Optional[Any] = Field(default=None, exclude=True)
     verify: Optional[Any] = Field(default=True, exclude=True)
     _401_has_retried: ContextVar[bool] = ContextVar("_401_has_retried", default=False)
+    _401_is_refreshing: ContextVar[bool] = ContextVar(
+        "_401_is_refreshing", default=False
+    )
     _session: httpx.Client = PrivateAttr()
     _request_params: dict = PrivateAttr()
     _user_id: Optional[str] = PrivateAttr(default=None)
@@ -707,6 +710,7 @@ class AtlanClient(BaseSettings):
             # then we should reset `has_retried = False` so that future 401s can trigger a new token refresh.
             if (
                 self._401_has_retried.get()
+                and not self._401_is_refreshing.get()
                 and response.status_code
                 != ErrorCode.AUTHENTICATION_PASSTHROUGH.http_error_code
             ):
@@ -980,14 +984,20 @@ class AtlanClient(BaseSettings):
                 text_response=text_response,
             )
 
+        self._401_has_retried.set(True)
+        self._401_is_refreshing.set(True)
         try:
-            new_token = self.impersonate.user(user_id=self._user_id)
+            try:
+                new_token = self.impersonate.user(user_id=self._user_id)
+            finally:
+                self._401_is_refreshing.set(False)
         except Exception as e:
             LOGGER.debug(
                 "Failed to impersonate user %s for 401 token refresh. Not retrying. Error: %s",
                 self._user_id,
                 e,
             )
+            self._401_has_retried.set(False)
             raise
         self.api_key = new_token
         self._401_has_retried.set(True)

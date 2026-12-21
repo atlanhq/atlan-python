@@ -576,6 +576,7 @@ class AsyncAtlanClient(AtlanClient):
         # Reset 401 retry flag if response is not 401 (matching sync logic)
         if (
             self._401_has_retried.get()
+            and not self._401_is_refreshing.get()
             and response.status_code
             != ErrorCode.AUTHENTICATION_PASSTHROUGH.http_error_code
         ):
@@ -834,15 +835,21 @@ class AsyncAtlanClient(AtlanClient):
                 text_response=text_response,
             )
 
+        self._401_has_retried.set(True)
+        self._401_is_refreshing.set(True)
         try:
-            # Use sync impersonation call since it's a quick API call
-            new_token = await self.impersonate.user(user_id=self._user_id)
+            try:
+                # Use sync impersonation call since it's a quick API call
+                new_token = await self.impersonate.user(user_id=self._user_id)
+            finally:
+                self._401_is_refreshing.set(False)
         except Exception as e:
             LOGGER.debug(
                 "Failed to impersonate user %s for async 401 token refresh. Not retrying. Error: %s",
                 self._user_id,
                 e,
             )
+            self._401_has_retried.set(False)
             raise
 
         self.api_key = new_token

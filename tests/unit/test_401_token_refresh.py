@@ -6,6 +6,7 @@ from unittest.mock import Mock, patch
 import pytest
 
 from pyatlan.client.atlan import AtlanClient
+from pyatlan.client.constants import GET_TOKEN
 from pyatlan.errors import AuthenticationError, PermissionError
 from pyatlan.model.role import RoleResponse
 
@@ -86,6 +87,117 @@ def test_later_request_can_refresh_again_after_non_401_response():
 
     with patch.object(client._session, "request", side_effect=handler):
         with pytest.raises(PermissionError):
+            client.role.get(limit=1)
+        response = client.role.get(limit=1)
+
+    assert isinstance(response, RoleResponse)
+    assert len(impersonations) == 2
+
+
+def test_impersonation_401_does_not_start_a_second_refresh():
+    client = AtlanClient()
+    client._user_id = "user@example.com"
+    impersonations = []
+    target_requests = []
+
+    def impersonate_user(user_id):
+        impersonations.append(user_id)
+        if len(impersonations) > 1:
+            raise RuntimeError("token refresh recursed")
+        return client._call_api(GET_TOKEN, request_obj={"grant_type": "token-exchange"})
+
+    user_client = Mock()
+    user_client.user = Mock(side_effect=impersonate_user)
+    client._impersonate_client = user_client
+
+    def handler(method, path, **kwargs):
+        if "typedefs" in path:
+            return _response(200, STRUCT_TYPEDEFS)
+        if "openid-connect/token" in path:
+            return _response(
+                401, {"errorCode": "401-000", "errorMessage": "Unauthorized"}
+            )
+        target_requests.append(path)
+        return _response(401, {"errorCode": "401-000", "errorMessage": "Unauthorized"})
+
+    with patch.object(client._session, "request", side_effect=handler):
+        with pytest.raises(AuthenticationError):
+            client.role.get(limit=1)
+
+    assert len(impersonations) == 1
+    assert len(target_requests) == 1
+
+
+def test_token_exchange_401_after_escalation_does_not_start_a_second_refresh():
+    client = AtlanClient()
+    client._user_id = "user@example.com"
+    impersonations = []
+
+    def impersonate_user(user_id):
+        impersonations.append(user_id)
+        if len(impersonations) > 1:
+            raise RuntimeError("token refresh recursed")
+        client._call_api(GET_TOKEN, request_obj={"grant_type": "client_credentials"})
+        return client._call_api(GET_TOKEN, request_obj={"grant_type": "token-exchange"})
+
+    user_client = Mock()
+    user_client.user = Mock(side_effect=impersonate_user)
+    client._impersonate_client = user_client
+
+    def handler(method, path, **kwargs):
+        if "typedefs" in path:
+            return _response(200, STRUCT_TYPEDEFS)
+        if "openid-connect/token" in path:
+            data = kwargs.get("data") or {}
+            if data.get("grant_type") == "client_credentials":
+                return _response(200, {"accessToken": "argo-token"})
+            return _response(
+                401, {"errorCode": "401-000", "errorMessage": "Unauthorized"}
+            )
+        return _response(401, {"errorCode": "401-000", "errorMessage": "Unauthorized"})
+
+    with patch.object(client._session, "request", side_effect=handler):
+        with pytest.raises(AuthenticationError):
+            client.role.get(limit=1)
+
+    assert len(impersonations) == 1
+
+
+def test_failed_impersonation_allows_later_request_to_refresh():
+    client = AtlanClient()
+    client._user_id = "user@example.com"
+    impersonations = []
+
+    def impersonate_user(user_id):
+        impersonations.append(user_id)
+        if len(impersonations) > 2:
+            raise RuntimeError("token refresh recursed")
+        raw = client._call_api(GET_TOKEN, request_obj={"grant_type": "token-exchange"})
+        return raw["accessToken"]
+
+    user_client = Mock()
+    user_client.user = Mock(side_effect=impersonate_user)
+    client._impersonate_client = user_client
+
+    target_responses = [
+        _response(401, {"errorCode": "401-000", "errorMessage": "Unauthorized"}),
+        _response(401, {"errorCode": "401-000", "errorMessage": "Unauthorized"}),
+        _response(200, {"records": []}),
+    ]
+
+    def handler(method, path, **kwargs):
+        if "typedefs" in path:
+            return _response(200, STRUCT_TYPEDEFS)
+        if "openid-connect/token" in path:
+            if len(impersonations) == 1:
+                return _response(
+                    401, {"errorCode": "401-000", "errorMessage": "Unauthorized"}
+                )
+            return _response(200, {"accessToken": "refreshed-token"})
+        return target_responses.pop(0)
+
+    with patch.object(client._session, "request", side_effect=handler):
+        with pytest.raises(AuthenticationError):
             client.role.get(limit=1)
         response = client.role.get(limit=1)
 
