@@ -131,6 +131,7 @@ class AsyncUserClient:
         sort: Optional[str] = None,
         count: bool = True,
         offset: int = 0,
+        columns: Optional[List[str]] = None,
     ) -> AsyncUserResponse:
         """
         Retrieves a UserResponse which contains a list of users defined in Atlan.
@@ -140,11 +141,12 @@ class AsyncUserClient:
         :param sort: property by which to sort the results
         :param count: whether to return the total number of records (True) or not (False)
         :param offset: starting point for results to return, for paging
+        :param columns: the user attributes to return; when not given, a default set of columns is returned
         :returns: a UserResponse which contains a list of users that match the provided criteria
         :raises AtlanError: on any API communication issue
         """
         endpoint, query_params = UserGet.prepare_request(
-            limit, post_filter, sort, count, offset
+            limit, post_filter, sort, count, offset, columns
         )
         raw_json = await self._client._call_api(api=endpoint, query_params=query_params)
 
@@ -156,6 +158,7 @@ class AsyncUserClient:
             sort=sort,
             count=count,
             offset=offset,
+            columns=columns,
         )
 
         response_data = UserGet.process_response(
@@ -169,6 +172,7 @@ class AsyncUserClient:
         limit: int = 20,
         offset: int = 0,
         sort: Optional[str] = "username",
+        columns: Optional[List[str]] = None,
     ) -> AsyncUserResponse:
         """
         Retrieve a UserResponse object containing a list of all users defined in Atlan.
@@ -176,10 +180,11 @@ class AsyncUserClient:
         :param limit: maximum number of users to retrieve
         :param offset: starting point for the list of users when paging
         :param sort: property by which to sort the results, by default : `username`
+        :param columns: the user attributes to return; when not given, a default set of columns is returned
         :returns: a UserResponse object with all users based on the parameters; results are iterable.
         """
         response: AsyncUserResponse = await self.get(
-            offset=offset, limit=limit, sort=sort
+            offset=offset, limit=limit, sort=sort, columns=columns
         )
         return response
 

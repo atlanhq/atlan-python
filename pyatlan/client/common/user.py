@@ -25,6 +25,26 @@ from pyatlan.model.user import (
     UserRequest,
 )
 
+DEFAULT_USER_COLUMNS = [
+    "firstName",
+    "lastName",
+    "username",
+    "id",
+    "email",
+    "emailVerified",
+    "enabled",
+    "roles",
+    "defaultRoles",
+    "groupCount",
+    "attributes",
+    "personas",
+    "createdTimestamp",
+    "lastLoginTime",
+    "loginEvents",
+    "isLocked",
+    "workspaceRole",
+]
+
 
 class UserCreate:
     """Shared logic for creating users."""
@@ -127,6 +147,7 @@ class UserGet:
         sort: Optional[str] = None,
         count: bool = True,
         offset: int = 0,
+        columns: Optional[List[str]] = None,
     ) -> tuple:
         """
         Prepare the request for getting users.
@@ -136,6 +157,7 @@ class UserGet:
         :param sort: property by which to sort the results
         :param count: whether to return the total number of records (True) or not (False)
         :param offset: starting point for results to return, for paging
+        :param columns: provides columns projection support for users endpoint
         :returns: tuple of (endpoint, query_params)
         """
         request = UserRequest(
@@ -144,25 +166,7 @@ class UserGet:
             sort=sort,
             count=count,
             offset=offset,
-            columns=[
-                "firstName",
-                "lastName",
-                "username",
-                "id",
-                "email",
-                "emailVerified",
-                "enabled",
-                "roles",
-                "defaultRoles",
-                "groupCount",
-                "attributes",
-                "personas",
-                "createdTimestamp",
-                "lastLoginTime",
-                "loginEvents",
-                "isLocked",
-                "workspaceRole",
-            ],
+            columns=columns or DEFAULT_USER_COLUMNS,
         )
         endpoint = GET_USERS.format_path_with_params()
         return endpoint, request.query_params
