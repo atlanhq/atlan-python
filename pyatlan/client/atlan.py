@@ -1016,6 +1016,8 @@ class AtlanClient(BaseSettings):
             time.sleep(retry_count)  # Linear backoff
             retry_count += 1
 
+        self._401_has_retried.set(True)
+
         # Retry the API call with the new token
         return self._call_api_internal(
             api,

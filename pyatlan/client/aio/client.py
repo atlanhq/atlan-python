@@ -869,6 +869,8 @@ class AsyncAtlanClient(AtlanClient):
             await asyncio.sleep(retry_count)  # Linear backoff with async sleep
             retry_count += 1
 
+        self._401_has_retried.set(True)
+
         # Retry the API call with the new token
         return await self._call_api_internal(
             api,
