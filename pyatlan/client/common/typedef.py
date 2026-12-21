@@ -10,6 +10,7 @@ from pydantic.v1 import ValidationError
 from pyatlan.client.constants import (
     CREATE_TYPE_DEFS,
     DELETE_TYPE_DEF_BY_NAME,
+    GET_ALL_TYPE_DEF_HEADERS,
     GET_ALL_TYPE_DEFS,
     GET_TYPE_DEF_BY_NAME,
     UPDATE_TYPE_DEFS,
@@ -24,6 +25,7 @@ from pyatlan.model.typedef import (
     RelationshipDef,
     StructDef,
     TypeDef,
+    TypeDefHeader,
     TypeDefResponse,
 )
 
@@ -142,6 +144,29 @@ class TypeDefGet:
         :returns: TypeDefResponse object
         """
         return TypeDefResponse(**raw_json)
+
+
+class TypeDefGetHeaders:
+    """Shared logic for retrieving type definition headers."""
+
+    @staticmethod
+    def prepare_request() -> tuple:
+        """
+        Prepare the request for getting all type definition headers.
+
+        :returns: tuple of (endpoint, query_params)
+        """
+        return GET_ALL_TYPE_DEF_HEADERS, None
+
+    @staticmethod
+    def process_response(raw_json: List[Dict]) -> List[TypeDefHeader]:
+        """
+        Process the API response into a list of TypeDefHeader.
+
+        :param raw_json: raw response from the API
+        :returns: list of TypeDefHeader objects
+        """
+        return [TypeDefHeader(**header) for header in raw_json]
 
 
 class TypeDefGetByName:

@@ -1,0 +1,16 @@
+[
+  {
+    "guid": "4f3a1c2e-1111-4a5b-9c7d-000000000001",
+    "name": "Table",
+    "category": "ENTITY",
+    "serviceType": "atlan"
+  },
+  {
+    "guid": "4f3a1c2e-1111-4a5b-9c7d-000000000002",
+    "name": "PII",
+    "category": "CLASSIFICATION"
+  },
+  {
+    "name": "CustomType"
+  }
+]

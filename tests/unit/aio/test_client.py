@@ -20,6 +20,7 @@ from pyatlan.client.aio.user import AsyncUserClient
 from pyatlan.client.asset import CustomMetadataHandling
 from pyatlan.client.common import Search
 from pyatlan.client.common.asset import LOGGER as SHARED_LOGGER
+from pyatlan.client.constants import GET_ALL_TYPE_DEF_HEADERS
 from pyatlan.errors import (
     ERROR_CODE_FOR_HTTP_STATUS,
     ApiError,
@@ -45,6 +46,7 @@ from pyatlan.model.core import Announcement, BulkRequest
 from pyatlan.model.enums import (
     AnnouncementType,
     AtlanConnectorType,
+    AtlanTypeCategory,
     CertificateStatus,
     LineageDirection,
     SaveSemantic,
@@ -56,7 +58,7 @@ from pyatlan.model.lineage import LineageListRequest
 from pyatlan.model.response import AssetMutationResponse
 from pyatlan.model.search import DSL, Bool, IndexSearchRequest, Term, TermAttributes
 from pyatlan.model.search_log import SearchLogRequest
-from pyatlan.model.typedef import EnumDef
+from pyatlan.model.typedef import EnumDef, TypeDefHeader
 from pyatlan.model.user import AtlanUser, UserRequest
 from pyatlan.utils import get_python_version
 from tests.unit.constants import (
@@ -117,6 +119,7 @@ GET_BY_GUID_JSON = "get_by_guid.json"
 RETRIEVE_MINIMAL_JSON = "retrieve_minimal.json"
 ASSET_RESPONSES_DIR = TEST_DATA_DIR / "asset_responses"
 TYPEDEF_GET_BY_NAME_JSON = "get_by_name.json"
+TYPEDEF_HEADERS_JSON = "headers.json"
 TYPEDEF_RESPONSES_DIR = TEST_DATA_DIR / "typedef_responses"
 
 TEST_ANNOUNCEMENT = Announcement(
@@ -216,6 +219,11 @@ def retrieve_minimal_json():
 @pytest.fixture()
 def type_def_get_by_name_json():
     return load_json(TYPEDEF_RESPONSES_DIR, TYPEDEF_GET_BY_NAME_JSON)
+
+
+@pytest.fixture()
+def type_def_headers_json():
+    return load_json(TYPEDEF_RESPONSES_DIR, TYPEDEF_HEADERS_JSON)
 
 
 @pytest.fixture()
@@ -1666,6 +1674,70 @@ async def test_user_list_pagination(mock_async_api_caller, user_list_json):
 
 
 @pytest.mark.asyncio
+async def test_user_get_with_columns(mock_async_api_caller, user_list_json):
+    client = AsyncUserClient(mock_async_api_caller)
+    mock_async_api_caller._call_api.side_effect = [user_list_json]
+    columns = ["firstName", "lastName", "username", "id", "enabled", "email"]
+    response = await client.get(columns=columns)
+
+    assert response
+    assert len(response.current_page()) == 3
+    query_params = mock_async_api_caller._call_api.call_args.kwargs["query_params"]
+    assert query_params["columns"] == columns
+    mock_async_api_caller.reset_mock()
+
+
+@pytest.mark.asyncio
+async def test_user_get_default_columns(mock_async_api_caller, user_list_json):
+    client = AsyncUserClient(mock_async_api_caller)
+    mock_async_api_caller._call_api.side_effect = [user_list_json]
+    response = await client.get()
+
+    assert response
+    query_params = mock_async_api_caller._call_api.call_args.kwargs["query_params"]
+    assert query_params == {
+        "columns": [
+            "firstName",
+            "lastName",
+            "username",
+            "id",
+            "email",
+            "emailVerified",
+            "enabled",
+            "roles",
+            "defaultRoles",
+            "groupCount",
+            "attributes",
+            "personas",
+            "createdTimestamp",
+            "lastLoginTime",
+            "loginEvents",
+            "isLocked",
+            "workspaceRole",
+        ],
+        "count": True,
+        "offset": 0,
+        "limit": 20,
+        "maxLoginEvents": 1,
+    }
+    mock_async_api_caller.reset_mock()
+
+
+@pytest.mark.asyncio
+async def test_user_get_all_with_columns(mock_async_api_caller, user_list_json):
+    client = AsyncUserClient(mock_async_api_caller)
+    mock_async_api_caller._call_api.side_effect = [user_list_json]
+    columns = ["firstName", "username"]
+    response = await client.get_all(limit=10, columns=columns)
+
+    assert response
+    query_params = mock_async_api_caller._call_api.call_args.kwargs["query_params"]
+    assert query_params["columns"] == columns
+    assert query_params["limit"] == 10
+    mock_async_api_caller.reset_mock()
+
+
+@pytest.mark.asyncio
 async def test_user_groups_pagination(mock_async_api_caller, user_groups_json):
     client = AsyncUserClient(mock_async_api_caller)
     last_page_response = {"totalRecord": 2, "filterRecord": 2, "records": None}
@@ -2052,6 +2124,25 @@ async def test_typedef_get_by_name(mock_async_api_caller, type_def_get_by_name_j
     response = await client.get_by_name(name="test-enum")
     assert response == EnumDef(**type_def_get_by_name_json)
     assert mock_async_api_caller._call_api.call_count == 1
+    mock_async_api_caller.reset_mock()
+
+
+@pytest.mark.asyncio
+async def test_typedef_get_headers(mock_async_api_caller, type_def_headers_json):
+    client = AsyncTypeDefClient(mock_async_api_caller)
+    mock_async_api_caller._call_api.side_effect = [type_def_headers_json]
+    response = await client.get_headers()
+
+    assert response == [TypeDefHeader(**header) for header in type_def_headers_json]
+    assert mock_async_api_caller._call_api.call_count == 1
+    assert mock_async_api_caller._call_api.call_args.args[0] == GET_ALL_TYPE_DEF_HEADERS
+    assert response[0].guid == "4f3a1c2e-1111-4a5b-9c7d-000000000001"
+    assert response[0].name == "Table"
+    assert response[0].category == AtlanTypeCategory.ENTITY
+    assert response[0].service_type == "atlan"
+    assert response[1].service_type is None
+    assert response[2].guid is None
+    assert response[2].category is None
     mock_async_api_caller.reset_mock()
 
 

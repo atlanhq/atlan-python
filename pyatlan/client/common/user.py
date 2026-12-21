@@ -127,6 +127,7 @@ class UserGet:
         sort: Optional[str] = None,
         count: bool = True,
         offset: int = 0,
+        columns: Optional[List[str]] = None,
     ) -> tuple:
         """
         Prepare the request for getting users.
@@ -136,6 +137,7 @@ class UserGet:
         :param sort: property by which to sort the results
         :param count: whether to return the total number of records (True) or not (False)
         :param offset: starting point for results to return, for paging
+        :param columns: provides columns projection support for users endpoint
         :returns: tuple of (endpoint, query_params)
         """
         request = UserRequest(
@@ -144,7 +146,9 @@ class UserGet:
             sort=sort,
             count=count,
             offset=offset,
-            columns=[
+            columns=columns
+            if columns is not None
+            else [
                 "firstName",
                 "lastName",
                 "username",
