@@ -131,7 +131,7 @@ class UserClient:
         :param sort: property by which to sort the results
         :param count: whether to return the total number of records (True) or not (False)
         :param offset: starting point for results to return, for paging
-        :param columns: provides columns projection support for users endpoint
+        :param columns: the user attributes to return; when not given, a default set of columns is returned
         :returns: a UserResponse which contains a list of users that match the provided criteria
         :raises AtlanError: on any API communication issue
         """
@@ -170,7 +170,7 @@ class UserClient:
         :param limit: maximum number of users to retrieve
         :param offset: starting point for the list of users when paging
         :param sort: property by which to sort the results, by default : `username`
-        :param columns: provides columns projection support for users endpoint
+        :param columns: the user attributes to return; when not given, a default set of columns is returned
         :returns: a UserResponse object with all users based on the parameters; results are iterable.
         """
         response: UserResponse = self.get(

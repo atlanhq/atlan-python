@@ -165,8 +165,14 @@ class TypeDefGetHeaders:
 
         :param raw_json: raw response from the API
         :returns: list of TypeDefHeader objects
+        :raises ApiError: when unable to produce a valid response
         """
-        return [TypeDefHeader(**header) for header in raw_json]
+        try:
+            return [TypeDefHeader(**header) for header in raw_json]
+        except (ValidationError, AttributeError, TypeError) as err:
+            raise ErrorCode.JSON_ERROR.exception_with_parameters(
+                raw_json, 200, str(err)
+            ) from err
 
 
 class TypeDefGetByName:

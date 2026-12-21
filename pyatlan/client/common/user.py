@@ -25,6 +25,26 @@ from pyatlan.model.user import (
     UserRequest,
 )
 
+DEFAULT_USER_COLUMNS = [
+    "firstName",
+    "lastName",
+    "username",
+    "id",
+    "email",
+    "emailVerified",
+    "enabled",
+    "roles",
+    "defaultRoles",
+    "groupCount",
+    "attributes",
+    "personas",
+    "createdTimestamp",
+    "lastLoginTime",
+    "loginEvents",
+    "isLocked",
+    "workspaceRole",
+]
+
 
 class UserCreate:
     """Shared logic for creating users."""
@@ -146,27 +166,7 @@ class UserGet:
             sort=sort,
             count=count,
             offset=offset,
-            columns=columns
-            if columns is not None
-            else [
-                "firstName",
-                "lastName",
-                "username",
-                "id",
-                "email",
-                "emailVerified",
-                "enabled",
-                "roles",
-                "defaultRoles",
-                "groupCount",
-                "attributes",
-                "personas",
-                "createdTimestamp",
-                "lastLoginTime",
-                "loginEvents",
-                "isLocked",
-                "workspaceRole",
-            ],
+            columns=columns or DEFAULT_USER_COLUMNS,
         )
         endpoint = GET_USERS.format_path_with_params()
         return endpoint, request.query_params

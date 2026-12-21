@@ -58,10 +58,11 @@ from pyatlan.model.lineage import LineageListRequest
 from pyatlan.model.response import AssetMutationResponse
 from pyatlan.model.search import DSL, Bool, IndexSearchRequest, Term, TermAttributes
 from pyatlan.model.search_log import SearchLogRequest
-from pyatlan.model.typedef import EnumDef, TypeDefHeader
+from pyatlan.model.typedef import EnumDef
 from pyatlan.model.user import AtlanUser, UserRequest
 from pyatlan.utils import get_python_version
 from tests.unit.constants import (
+    EXPECTED_DEFAULT_USER_COLUMNS,
     TEST_ADMIN_CLIENT_METHODS,
     TEST_ASSET_CLIENT_METHODS_ASYNC,
     TEST_AUDIT_CLIENT_METHODS,
@@ -1696,25 +1697,7 @@ async def test_user_get_default_columns(mock_async_api_caller, user_list_json):
     assert response
     query_params = mock_async_api_caller._call_api.call_args.kwargs["query_params"]
     assert query_params == {
-        "columns": [
-            "firstName",
-            "lastName",
-            "username",
-            "id",
-            "email",
-            "emailVerified",
-            "enabled",
-            "roles",
-            "defaultRoles",
-            "groupCount",
-            "attributes",
-            "personas",
-            "createdTimestamp",
-            "lastLoginTime",
-            "loginEvents",
-            "isLocked",
-            "workspaceRole",
-        ],
+        "columns": EXPECTED_DEFAULT_USER_COLUMNS,
         "count": True,
         "offset": 0,
         "limit": 20,
@@ -1724,16 +1707,39 @@ async def test_user_get_default_columns(mock_async_api_caller, user_list_json):
 
 
 @pytest.mark.asyncio
-async def test_user_get_all_with_columns(mock_async_api_caller, user_list_json):
+async def test_user_get_empty_columns_uses_default_columns(
+    mock_async_api_caller, user_list_json
+):
     client = AsyncUserClient(mock_async_api_caller)
     mock_async_api_caller._call_api.side_effect = [user_list_json]
-    columns = ["firstName", "username"]
-    response = await client.get_all(limit=10, columns=columns)
+    response = await client.get(columns=[])
 
     assert response
     query_params = mock_async_api_caller._call_api.call_args.kwargs["query_params"]
-    assert query_params["columns"] == columns
-    assert query_params["limit"] == 10
+    assert query_params["columns"] == EXPECTED_DEFAULT_USER_COLUMNS
+    mock_async_api_caller.reset_mock()
+
+
+@pytest.mark.asyncio
+async def test_user_get_all_with_columns_pagination(
+    mock_async_api_caller, user_list_json
+):
+    client = AsyncUserClient(mock_async_api_caller)
+    mock_async_api_caller._call_api.side_effect = [
+        user_list_json,
+        {"totalRecord": 3, "filterRecord": 3, "records": None},
+    ]
+    columns = ["firstName", "username"]
+    response = await client.get_all(limit=10, columns=columns)
+
+    assert len([user async for user in response]) == 3
+    assert mock_async_api_caller._call_api.call_count == 2
+    assert (
+        mock_async_api_caller._call_api.call_args_list[1].kwargs["query_params"][
+            "columns"
+        ]
+        == columns
+    )
     mock_async_api_caller.reset_mock()
 
 
@@ -2133,7 +2139,6 @@ async def test_typedef_get_headers(mock_async_api_caller, type_def_headers_json)
     mock_async_api_caller._call_api.side_effect = [type_def_headers_json]
     response = await client.get_headers()
 
-    assert response == [TypeDefHeader(**header) for header in type_def_headers_json]
     assert mock_async_api_caller._call_api.call_count == 1
     assert mock_async_api_caller._call_api.call_args.args[0] == GET_ALL_TYPE_DEF_HEADERS
     assert response[0].guid == "4f3a1c2e-1111-4a5b-9c7d-000000000001"

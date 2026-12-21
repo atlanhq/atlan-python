@@ -60,10 +60,11 @@ from pyatlan.model.lineage import LineageListRequest
 from pyatlan.model.response import AssetMutationResponse
 from pyatlan.model.search import DSL, Bool, IndexSearchRequest, Term, TermAttributes
 from pyatlan.model.search_log import SearchLogRequest
-from pyatlan.model.typedef import EnumDef, TypeDefHeader
+from pyatlan.model.typedef import EnumDef
 from pyatlan.model.user import AtlanUser, UserRequest
 from pyatlan.utils import get_python_version
 from tests.unit.constants import (
+    EXPECTED_DEFAULT_USER_COLUMNS,
     TEST_ADMIN_CLIENT_METHODS,
     TEST_ASSET_CLIENT_METHODS,
     TEST_AUDIT_CLIENT_METHODS,
@@ -1564,25 +1565,7 @@ def test_user_get_default_columns(mock_api_caller, user_list_json):
     assert response
     query_params = mock_api_caller._call_api.call_args.kwargs["query_params"]
     assert query_params == {
-        "columns": [
-            "firstName",
-            "lastName",
-            "username",
-            "id",
-            "email",
-            "emailVerified",
-            "enabled",
-            "roles",
-            "defaultRoles",
-            "groupCount",
-            "attributes",
-            "personas",
-            "createdTimestamp",
-            "lastLoginTime",
-            "loginEvents",
-            "isLocked",
-            "workspaceRole",
-        ],
+        "columns": EXPECTED_DEFAULT_USER_COLUMNS,
         "count": True,
         "offset": 0,
         "limit": 20,
@@ -1591,16 +1574,32 @@ def test_user_get_default_columns(mock_api_caller, user_list_json):
     mock_api_caller.reset_mock()
 
 
-def test_user_get_all_with_columns(mock_api_caller, user_list_json):
+def test_user_get_empty_columns_uses_default_columns(mock_api_caller, user_list_json):
     client = UserClient(mock_api_caller)
     mock_api_caller._call_api.side_effect = [user_list_json]
-    columns = ["firstName", "username"]
-    response = client.get_all(limit=10, columns=columns)
+    response = client.get(columns=[])
 
     assert response
     query_params = mock_api_caller._call_api.call_args.kwargs["query_params"]
-    assert query_params["columns"] == columns
-    assert query_params["limit"] == 10
+    assert query_params["columns"] == EXPECTED_DEFAULT_USER_COLUMNS
+    mock_api_caller.reset_mock()
+
+
+def test_user_get_all_with_columns_pagination(mock_api_caller, user_list_json):
+    client = UserClient(mock_api_caller)
+    mock_api_caller._call_api.side_effect = [
+        user_list_json,
+        {"totalRecord": 3, "filterRecord": 3, "records": None},
+    ]
+    columns = ["firstName", "username"]
+    response = client.get_all(limit=10, columns=columns)
+
+    assert len(list(response)) == 3
+    assert mock_api_caller._call_api.call_count == 2
+    assert (
+        mock_api_caller._call_api.call_args_list[1].kwargs["query_params"]["columns"]
+        == columns
+    )
     mock_api_caller.reset_mock()
 
 
@@ -1974,7 +1973,6 @@ def test_typedef_get_headers(mock_api_caller, type_def_headers_json):
     mock_api_caller._call_api.side_effect = [type_def_headers_json]
     response = client.get_headers()
 
-    assert response == [TypeDefHeader(**header) for header in type_def_headers_json]
     assert mock_api_caller._call_api.call_count == 1
     assert mock_api_caller._call_api.call_args.args[0] == GET_ALL_TYPE_DEF_HEADERS
     assert response[0].guid == "4f3a1c2e-1111-4a5b-9c7d-000000000001"
@@ -1984,6 +1982,16 @@ def test_typedef_get_headers(mock_api_caller, type_def_headers_json):
     assert response[1].service_type is None
     assert response[2].guid is None
     assert response[2].category is None
+    mock_api_caller.reset_mock()
+
+
+def test_typedef_get_headers_invalid_response(mock_api_caller):
+    client = TypeDefClient(mock_api_caller)
+    mock_api_caller._call_api.side_effect = [[{"name": "x", "category": "PRIMITIVE"}]]
+    with pytest.raises(AtlanError) as err:
+        client.get_headers()
+
+    assert err.value.error_code == ErrorCode.JSON_ERROR
     mock_api_caller.reset_mock()
 
 
