@@ -1,3 +1,11 @@
+## 11.11.2 (December 22, 2026)
+
+One fix ships here, so this is a patch release: an app builder now checks its connection admins before anything is saved, instead of letting a workflow fail at publish on every run.
+
+### Bug Fixes
+
+- **App builders validate connection admins before create and update**: `AppBuilder`, and so every connector builder in `pyatlan.model.apps`, sent `admin_users`, `admin_roles` and `admin_groups` to the server unchecked, where `Connection.creator()` has always validated them against the tenant. A typo or a wrong GUID, a credential GUID passed as a role for instance, saved and scheduled a workflow whose every run then failed at publish with `ATLAS-404-00-019 Role with id ... not found`, after minutes of extract and transform. `create()` and `update()` now run the same three cache validations first, before a credential is vaulted or a workflow is saved, and raise `ValueError` on the caller's machine; empty admin lists make no lookups, so a miner that references an existing connection by qualified name is unaffected. Along the way, `RoleCache.validate_idstrs` (sync and async) looked only in its cache of `$`-named roles and so rejected a real custom role such as `connection_admins_*`; on a cache miss it now looks the role up by id, and only an id that does not exist fails. `Connection.creator()` is loosened the same way. (SYSAPPS-1331)
+
 ## 11.11.1 (December 17, 2026)
 
 One fix ships here, so this is a patch release: the Standard Lineage builder no longer refuses a connection whose id is not a timestamp.
