@@ -203,3 +203,58 @@ def test_failed_impersonation_allows_later_request_to_refresh():
 
     assert isinstance(response, RoleResponse)
     assert len(impersonations) == 2
+
+
+def test_later_request_can_refresh_again_after_two_401_responses():
+    client = AtlanClient()
+    client._user_id = "user@example.com"
+    user_client = Mock()
+    user_client.user = Mock(return_value="refreshed-token")
+    client._impersonate_client = user_client
+    unauthorized = {"errorCode": "401-000", "errorMessage": "Unauthorized"}
+    target_responses = [
+        _response(401, unauthorized),
+        _response(401, unauthorized),
+        _response(401, unauthorized),
+        _response(200, {"records": []}),
+    ]
+
+    def handler(method, path, **kwargs):
+        if "typedefs" in path:
+            return _response(200, STRUCT_TYPEDEFS)
+        return target_responses.pop(0)
+
+    with patch.object(client._session, "request", side_effect=handler):
+        with pytest.raises(AuthenticationError):
+            client.role.get(limit=1)
+        response = client.role.get(limit=1)
+
+    assert isinstance(response, RoleResponse)
+    assert user_client.user.call_count == 2
+
+
+def test_401_while_waiting_for_the_new_token_does_not_start_a_second_refresh():
+    client = AtlanClient()
+    client._user_id = "user@example.com"
+    user_client = Mock()
+    user_client.user = Mock(return_value="refreshed-token")
+    client._impersonate_client = user_client
+    unauthorized = {"errorCode": "401-000", "errorMessage": "Unauthorized"}
+    typedef_responses = [
+        _response(200, {}),
+        _response(401, unauthorized),
+        _response(200, STRUCT_TYPEDEFS),
+    ]
+    target_responses = [_response(401, unauthorized), _response(200, {"records": []})]
+
+    def handler(method, path, **kwargs):
+        if "typedefs" in path:
+            return typedef_responses.pop(0)
+        return target_responses.pop(0)
+
+    with patch.object(client._session, "request", side_effect=handler):
+        with patch("time.sleep"):
+            response = client.role.get(limit=1)
+
+    assert isinstance(response, RoleResponse)
+    assert user_client.user.call_count == 1

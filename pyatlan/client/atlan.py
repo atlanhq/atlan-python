@@ -152,9 +152,6 @@ class AtlanClient(BaseSettings):
     proxy: Optional[Any] = Field(default=None, exclude=True)
     verify: Optional[Any] = Field(default=True, exclude=True)
     _401_has_retried: ContextVar[bool] = ContextVar("_401_has_retried", default=False)
-    _401_is_refreshing: ContextVar[bool] = ContextVar(
-        "_401_is_refreshing", default=False
-    )
     _session: httpx.Client = PrivateAttr()
     _request_params: dict = PrivateAttr()
     _user_id: Optional[str] = PrivateAttr(default=None)
@@ -699,23 +696,6 @@ class AtlanClient(BaseSettings):
             if response is None:
                 return None
 
-            # Reset `has_retried` flag if:
-            # - SDK already attempted a 401 token refresh (`has_retried = True`)
-            # - and the current response status code is NOT 401
-            #
-            # Real-world scenario:
-            # - First 401 triggers `_handle_401_token_refresh`, setting `has_retried = True`
-            # - If the next response is also 401 → SDK returns 401 (won’t retry again)
-            # - But if the next response is != 401 (e.g. 403), and `has_retried = True`,
-            # then we should reset `has_retried = False` so that future 401s can trigger a new token refresh.
-            if (
-                self._401_has_retried.get()
-                and not self._401_is_refreshing.get()
-                and response.status_code
-                != ErrorCode.AUTHENTICATION_PASSTHROUGH.http_error_code
-            ):
-                self._401_has_retried.set(False)
-
             if response.status_code == api.expected_status:
                 try:
                     if (
@@ -813,6 +793,9 @@ class AtlanClient(BaseSettings):
                         and response.status_code
                         == ErrorCode.AUTHENTICATION_PASSTHROUGH.http_error_code
                     ):
+                        # Stays set until the retried request ends, so that neither the
+                        # refresh nor the retry can start another refresh on a 401
+                        self._401_has_retried.set(True)
                         try:
                             LOGGER.debug("Starting 401 automatic token refresh.")
                             return self._handle_401_token_refresh(
@@ -829,6 +812,8 @@ class AtlanClient(BaseSettings):
                                 e,
                             )
                             raise
+                        finally:
+                            self._401_has_retried.set(False)
 
                     if error_code and error_message:
                         error = ERROR_CODE_FOR_HTTP_STATUS.get(
@@ -973,7 +958,6 @@ class AtlanClient(BaseSettings):
             self._oauth_token_manager.invalidate_token()
             token = self._oauth_token_manager.get_token()
             params["headers"]["authorization"] = f"Bearer {token}"
-            self._401_has_retried.set(True)
             LOGGER.debug("Successfully refreshed OAuth token after 401.")
             return self._call_api_internal(
                 api,
@@ -984,23 +968,16 @@ class AtlanClient(BaseSettings):
                 text_response=text_response,
             )
 
-        self._401_has_retried.set(True)
-        self._401_is_refreshing.set(True)
         try:
-            try:
-                new_token = self.impersonate.user(user_id=self._user_id)
-            finally:
-                self._401_is_refreshing.set(False)
+            new_token = self.impersonate.user(user_id=self._user_id)
         except Exception as e:
             LOGGER.debug(
                 "Failed to impersonate user %s for 401 token refresh. Not retrying. Error: %s",
                 self._user_id,
                 e,
             )
-            self._401_has_retried.set(False)
             raise
         self.api_key = new_token
-        self._401_has_retried.set(True)
         params["headers"]["authorization"] = f"Bearer {self.api_key}"
         self._request_params["headers"]["authorization"] = f"Bearer {self.api_key}"
         LOGGER.debug("Successfully completed 401 automatic token refresh.")
@@ -1025,8 +1002,6 @@ class AtlanClient(BaseSettings):
                 )
             time.sleep(retry_count)  # Linear backoff
             retry_count += 1
-
-        self._401_has_retried.set(True)
 
         # Retry the API call with the new token
         return self._call_api_internal(

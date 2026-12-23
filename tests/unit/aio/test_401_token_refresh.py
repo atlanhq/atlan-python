@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Atlan Pte. Ltd.
+import asyncio
 import json
 from unittest.mock import AsyncMock, Mock, patch
 
@@ -232,3 +233,96 @@ async def test_failed_impersonation_allows_later_request_to_refresh():
 
         assert isinstance(response, RoleResponse)
         assert len(impersonations) == 2
+
+
+async def test_later_request_can_refresh_again_after_two_401_responses():
+    async with AsyncAtlanClient() as client:
+        client._user_id = "user@example.com"
+        user_client = Mock()
+        user_client.user = AsyncMock(return_value="refreshed-token")
+        client._async_impersonate_client = user_client
+        unauthorized = {"errorCode": "401-000", "errorMessage": "Unauthorized"}
+        target_responses = [
+            _response(401, unauthorized),
+            _response(401, unauthorized),
+            _response(401, unauthorized),
+            _response(200, {"records": []}),
+        ]
+
+        async def handler(**request_kwargs):
+            if "typedefs" in request_kwargs["url"]:
+                return _response(200, STRUCT_TYPEDEFS)
+            return target_responses.pop(0)
+
+        with patch.object(
+            client._async_session, "request", new=AsyncMock(side_effect=handler)
+        ):
+            with pytest.raises(AuthenticationError):
+                await client.role.get(limit=1)
+            response = await client.role.get(limit=1)
+
+        assert isinstance(response, RoleResponse)
+        assert user_client.user.call_count == 2
+
+
+async def test_later_request_can_refresh_again_after_a_cancelled_refresh():
+    async with AsyncAtlanClient() as client:
+        client._user_id = "user@example.com"
+        user_client = Mock()
+        user_client.user = AsyncMock(
+            side_effect=[asyncio.CancelledError(), "refreshed-token"]
+        )
+        client._async_impersonate_client = user_client
+        unauthorized = {"errorCode": "401-000", "errorMessage": "Unauthorized"}
+        target_responses = [
+            _response(401, unauthorized),
+            _response(401, unauthorized),
+            _response(200, {"records": []}),
+        ]
+
+        async def handler(**request_kwargs):
+            if "typedefs" in request_kwargs["url"]:
+                return _response(200, STRUCT_TYPEDEFS)
+            return target_responses.pop(0)
+
+        with patch.object(
+            client._async_session, "request", new=AsyncMock(side_effect=handler)
+        ):
+            with pytest.raises(asyncio.CancelledError):
+                await client.role.get(limit=1)
+            response = await client.role.get(limit=1)
+
+        assert isinstance(response, RoleResponse)
+        assert user_client.user.call_count == 2
+
+
+async def test_401_while_waiting_for_the_new_token_does_not_start_a_second_refresh():
+    async with AsyncAtlanClient() as client:
+        client._user_id = "user@example.com"
+        user_client = Mock()
+        user_client.user = AsyncMock(return_value="refreshed-token")
+        client._async_impersonate_client = user_client
+        unauthorized = {"errorCode": "401-000", "errorMessage": "Unauthorized"}
+        typedef_responses = [
+            _response(200, {}),
+            _response(401, unauthorized),
+            _response(200, STRUCT_TYPEDEFS),
+        ]
+        target_responses = [
+            _response(401, unauthorized),
+            _response(200, {"records": []}),
+        ]
+
+        async def handler(**request_kwargs):
+            if "typedefs" in request_kwargs["url"]:
+                return typedef_responses.pop(0)
+            return target_responses.pop(0)
+
+        with patch.object(
+            client._async_session, "request", new=AsyncMock(side_effect=handler)
+        ):
+            with patch("asyncio.sleep", new=AsyncMock()):
+                response = await client.role.get(limit=1)
+
+        assert isinstance(response, RoleResponse)
+        assert user_client.user.call_count == 1
