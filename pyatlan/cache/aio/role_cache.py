@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from typing import TYPE_CHECKING, Dict, Iterable, Optional
 
 from pyatlan.cache.common import RoleCacheCommon
@@ -51,7 +52,14 @@ class AsyncRoleCache:
         :param idstrs: a collection of unique identifiers (GUID) of the roles to be checked
         """
         for role_id in idstrs:
-            if not await self.get_name_for_id(role_id):
+            if role_id in self.map_id_to_name:
+                continue
+            # The cache only holds the first page of `$` roles, so look the role
+            # up by id: any existing role (e.g. connection_admins_*) is valid.
+            response = await self.client.role.get(
+                limit=1, post_filter=json.dumps({"id": role_id})
+            )
+            if not (response and response.records):
                 raise ValueError(f"Provided role ID {role_id} was not found in Atlan.")
 
     async def refresh_cache(self) -> None:
