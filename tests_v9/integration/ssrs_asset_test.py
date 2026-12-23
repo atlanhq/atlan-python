@@ -12,6 +12,8 @@ from pyatlan_v9.model.assets import (
     SSRSField,
     SSRSFolder,
     SSRSReport,
+    SSRSVisualization,
+    SSRSVisualizationField,
 )
 from pyatlan_v9.model.enums import AtlanConnectorType
 from tests_v9.integration.client import TestId, delete_asset
@@ -26,6 +28,8 @@ REPORT_NAME = f"report {MODULE_NAME}"
 ROOT_REPORT_NAME = f"root report {MODULE_NAME}"
 DATA_SET_NAME = f"data set {MODULE_NAME}"
 FIELD_NAME = f"field {MODULE_NAME}"
+VISUALIZATION_NAME = f"visualization {MODULE_NAME}"
+VISUALIZATION_FIELD_NAME = f"visualization field {MODULE_NAME}"
 
 
 def _segment(name: str) -> str:
@@ -117,6 +121,35 @@ def field(
     delete_asset(client, guid=result.guid, asset_type=SSRSField)
 
 
+@pytest.fixture(scope="module")
+def visualization(
+    client: AtlanClient, report: SSRSReport
+) -> Generator[SSRSVisualization, None, None]:
+    to_create = SSRSVisualization.creator(
+        name=VISUALIZATION_NAME, ssrs_report_qualified_name=report.qualified_name
+    )
+    result = client.asset.save(to_create).assets_created(asset_type=SSRSVisualization)[
+        0
+    ]
+    yield result
+    delete_asset(client, guid=result.guid, asset_type=SSRSVisualization)
+
+
+@pytest.fixture(scope="module")
+def visualization_field(
+    client: AtlanClient, visualization: SSRSVisualization
+) -> Generator[SSRSVisualizationField, None, None]:
+    to_create = SSRSVisualizationField.creator(
+        name=VISUALIZATION_FIELD_NAME,
+        ssrs_visualization_qualified_name=visualization.qualified_name,
+    )
+    result = client.asset.save(to_create).assets_created(
+        asset_type=SSRSVisualizationField
+    )[0]
+    yield result
+    delete_asset(client, guid=result.guid, asset_type=SSRSVisualizationField)
+
+
 def _retrieve(client: AtlanClient, asset, asset_type, connection: Connection):
     retrieved = client.asset.get_by_guid(
         asset.guid, asset_type=asset_type, ignore_relationships=False
@@ -193,3 +226,31 @@ def test_field(
     assert field.qualified_name == (f"{data_set.qualified_name}/{_segment(FIELD_NAME)}")
     retrieved = _retrieve(client, field, SSRSField, connection)
     assert retrieved.ssrs_data_set.guid == data_set.guid
+
+
+def test_visualization(
+    client: AtlanClient,
+    connection: Connection,
+    report: SSRSReport,
+    visualization: SSRSVisualization,
+):
+    assert visualization.qualified_name == (
+        f"{report.qualified_name}/{_segment(VISUALIZATION_NAME)}"
+    )
+    retrieved = _retrieve(client, visualization, SSRSVisualization, connection)
+    assert retrieved.ssrs_report.guid == report.guid
+
+
+def test_visualization_field(
+    client: AtlanClient,
+    connection: Connection,
+    visualization: SSRSVisualization,
+    visualization_field: SSRSVisualizationField,
+):
+    assert visualization_field.qualified_name == (
+        f"{visualization.qualified_name}/{_segment(VISUALIZATION_FIELD_NAME)}"
+    )
+    retrieved = _retrieve(
+        client, visualization_field, SSRSVisualizationField, connection
+    )
+    assert retrieved.ssrs_visualization.guid == visualization.guid

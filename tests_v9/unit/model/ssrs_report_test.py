@@ -8,9 +8,12 @@ The parity test uses the exact qualifiedName atlan-ssrs-app emits today
 creator change that would re-key existing reports fails here.
 """
 
+import json
+
 import pytest
 
 from pyatlan_v9.model import SSRSReport
+from pyatlan_v9.model.serde import Serde
 
 CONNECTION_QUALIFIED_NAME = "default/ssrs/1000000001"
 FOLDER_QUALIFIED_NAME = f"{CONNECTION_QUALIFIED_NAME}/Atlan"
@@ -121,3 +124,32 @@ def test_trim_to_required():
 
     assert sut.qualified_name == REPORT_QUALIFIED_NAME
     assert sut.name == REPORT_NAME
+
+
+def test_json_round_trip(serde: Serde):
+    """Test the layout and linked report attributes survive a nested JSON round trip."""
+    layout_texts = ["Sales Report", '="Printed on " & Globals!ExecutionTime']
+    source_qualified_name = f"{FOLDER_QUALIFIED_NAME}/SourceReport"
+    sut = SSRSReport.creator(
+        name=REPORT_NAME,
+        connection_qualified_name=CONNECTION_QUALIFIED_NAME,
+        folder_qualified_name=FOLDER_QUALIFIED_NAME,
+    )
+    sut.ssrs_report_layout_texts = layout_texts
+    sut.ssrs_report_is_linked_report = True
+    sut.ssrs_report_linked_from_report_qualified_name = source_qualified_name
+    sut.ssrs_report_linked_from_report_name = "SourceReport"
+
+    json_str = sut.to_json(nested=True, serde=serde)
+    data = json.loads(json_str)
+    restored = SSRSReport.from_json(json_str, serde=serde)
+
+    assert data["attributes"]["ssrsReportLayoutTexts"] == layout_texts
+    assert data["attributes"]["ssrsReportIsLinkedReport"] is True
+    assert restored.qualified_name == REPORT_QUALIFIED_NAME
+    assert restored.ssrs_report_layout_texts == layout_texts
+    assert restored.ssrs_report_is_linked_report is True
+    assert (
+        restored.ssrs_report_linked_from_report_qualified_name == source_qualified_name
+    )
+    assert restored.ssrs_report_linked_from_report_name == "SourceReport"
