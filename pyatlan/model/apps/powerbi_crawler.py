@@ -43,7 +43,7 @@ class PowerbiCrawlerInputs(AppInput):
     )
     """Fetch Report Definition Extracts — Whether to fetch Power BI report definition extracts"""
     endorsement_attach_mode: str = Field("metastore", alias="endorsement-attach-mode")
-    """Attach Endorsements from Power BI — The workflow automatically certifies the assets endorsed in Power BI"""
+    """Attach Endorsements from Power BI — Yes certifies assets that are endorsed in Power BI. No leaves certificates alone, and removes the ones earlier crawls added."""
     incremental_extraction: bool = Field(False, alias="incremental-extraction")
     """Enable Incremental Extraction — Enable or Disable Incremental Extraction on Source."""
     sql_connection_info_note: str = Field("", alias="sql-connection-info-note")
@@ -191,9 +191,9 @@ class PowerbiCrawler(AppBuilder):
         return self
 
     def attach_endorsements_from_power_bi(
-        self, value: Literal["metastore", "requests"]
+        self, value: Literal["metastore", "none"]
     ) -> "PowerbiCrawler":
-        """Attach Endorsements from Power BI — The workflow automatically certifies the assets endorsed in Power BI"""
+        """Attach Endorsements from Power BI — Yes certifies assets that are endorsed in Power BI. No leaves certificates alone, and removes the ones earlier crawls added."""
         self._metadata["endorsement-attach-mode"] = value
         return self
 
