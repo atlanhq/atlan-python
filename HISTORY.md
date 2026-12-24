@@ -1,3 +1,19 @@
+## 11.12.0 (December 24, 2026)
+
+Three changes ship here, so this is a minor release: two new SSRS asset types with creators, plus a Power BI endorsement fix and an authlib security bump.
+
+### New Features
+
+- **SSRS visualization types**: `SSRSVisualization` and `SSRSVisualizationField` join the SSRS model in both `pyatlan` and `pyatlan_v9`, each with a `creator`. A visualization is a table or chart on a report; a field is a column within one. Each creator builds the qualifiedName under its parent — the report for a visualization, the visualization for a field — defaulting the connection to the first three segments and stripping spaces from each segment the way the SSRS app does, so both SDKs expose the same shape. (PARTCON-306)
+
+### Bug Fixes
+
+- **Power BI endorsements take "none", not "requests"**: Power BI retired "Send a Request" for endorsements, so `attach_endorsements_from_power_bi` on the Power BI app builder now takes `Literal["metastore", "none"]` instead of `["metastore", "requests"]`. On a tenant still on the old build, `"none"` runs as `metastore`, so nothing breaks if this ships first. (CONNECT-4970)
+
+### Dependencies
+
+- **authlib raised to 1.9.12 on Python 3.10 and above**: clears 13 advisories, 7 of them high, all fixed between 1.9.2 and 1.9.12. Python 3.9 stays on `~=1.6.12`; 3.10 moves to `~=1.9.12`; 3.11+ takes `>=1.9.12,<1.11`. The 1.10.0 fix for one remaining medium advisory needs Python 3.11 and is still inside its release cooldown, so `uv.lock` stays on 1.9.12 for now.
+
 ## 11.11.2 (December 22, 2026)
 
 One fix ships here, so this is a patch release: an app builder now checks its connection admins before anything is saved, instead of letting a workflow fail at publish on every run.
