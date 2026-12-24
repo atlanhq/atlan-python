@@ -351,6 +351,8 @@ __PYATLAN_ASSETS__ = {
     "s_s_r_s_field": ["SSRSField"],
     "s_s_r_s_data_set": ["SSRSDataSet"],
     "s_s_r_s_folder": ["SSRSFolder"],
+    "s_s_r_s_visualization": ["SSRSVisualization"],
+    "s_s_r_s_visualization_field": ["SSRSVisualizationField"],
     "mode_report": ["ModeReport"],
     "mode_query": ["ModeQuery"],
     "mode_chart": ["ModeChart"],

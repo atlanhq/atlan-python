@@ -938,11 +938,15 @@ __all__ = [
     "RelatedSSRSField",
     "RelatedSSRSFolder",
     "RelatedSSRSReport",
+    "RelatedSSRSVisualization",
+    "RelatedSSRSVisualizationField",
     "SSRS",
     "SSRSDataSet",
     "SSRSField",
     "SSRSFolder",
     "SSRSReport",
+    "SSRSVisualization",
+    "SSRSVisualizationField",
     "RelatedStarburst",
     "RelatedStarburstDataset",
     "RelatedStarburstDatasetColumn",
@@ -2197,7 +2201,11 @@ from .ssrs_related import RelatedSSRSDataSet as RelatedSSRSDataSet
 from .ssrs_related import RelatedSSRSField as RelatedSSRSField
 from .ssrs_related import RelatedSSRSFolder as RelatedSSRSFolder
 from .ssrs_related import RelatedSSRSReport as RelatedSSRSReport
+from .ssrs_related import RelatedSSRSVisualization as RelatedSSRSVisualization
+from .ssrs_related import RelatedSSRSVisualizationField as RelatedSSRSVisualizationField
 from .ssrs_report import SSRSReport as SSRSReport
+from .ssrs_visualization import SSRSVisualization as SSRSVisualization
+from .ssrs_visualization_field import SSRSVisualizationField as SSRSVisualizationField
 from .stakeholder import Stakeholder as Stakeholder
 from .starburst import Starburst as Starburst
 from .starburst_dataset import StarburstDataset as StarburstDataset

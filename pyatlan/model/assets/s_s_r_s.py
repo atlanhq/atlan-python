@@ -103,6 +103,18 @@ class SSRS(BI):
     """
     Simple name of the DataSet asset that contains this asset.
     """
+    SSRS_VISUALIZATION_QUALIFIED_NAME: ClassVar[KeywordField] = KeywordField(
+        "ssrsVisualizationQualifiedName", "ssrsVisualizationQualifiedName"
+    )
+    """
+    Unique name of the Visualization asset that contains this asset.
+    """
+    SSRS_VISUALIZATION_NAME: ClassVar[KeywordField] = KeywordField(
+        "ssrsVisualizationName", "ssrsVisualizationName"
+    )
+    """
+    Simple name of the Visualization asset that contains this asset.
+    """
 
     _convenience_properties: ClassVar[List[str]] = [
         "ssrs_path",
@@ -118,6 +130,8 @@ class SSRS(BI):
         "ssrs_report_name",
         "ssrs_data_set_qualified_name",
         "ssrs_data_set_name",
+        "ssrs_visualization_qualified_name",
+        "ssrs_visualization_name",
     ]
 
     @property
@@ -274,6 +288,36 @@ class SSRS(BI):
             self.attributes = self.Attributes()
         self.attributes.ssrs_data_set_name = ssrs_data_set_name
 
+    @property
+    def ssrs_visualization_qualified_name(self) -> Optional[str]:
+        return (
+            None
+            if self.attributes is None
+            else self.attributes.ssrs_visualization_qualified_name
+        )
+
+    @ssrs_visualization_qualified_name.setter
+    def ssrs_visualization_qualified_name(
+        self, ssrs_visualization_qualified_name: Optional[str]
+    ):
+        if self.attributes is None:
+            self.attributes = self.Attributes()
+        self.attributes.ssrs_visualization_qualified_name = (
+            ssrs_visualization_qualified_name
+        )
+
+    @property
+    def ssrs_visualization_name(self) -> Optional[str]:
+        return (
+            None if self.attributes is None else self.attributes.ssrs_visualization_name
+        )
+
+    @ssrs_visualization_name.setter
+    def ssrs_visualization_name(self, ssrs_visualization_name: Optional[str]):
+        if self.attributes is None:
+            self.attributes = self.Attributes()
+        self.attributes.ssrs_visualization_name = ssrs_visualization_name
+
     class Attributes(BI.Attributes):
         ssrs_path: Optional[str] = Field(default=None, description="")
         ssrs_used_in_reports: Optional[bool] = Field(default=None, description="")
@@ -296,6 +340,10 @@ class SSRS(BI):
             default=None, description=""
         )
         ssrs_data_set_name: Optional[str] = Field(default=None, description="")
+        ssrs_visualization_qualified_name: Optional[str] = Field(
+            default=None, description=""
+        )
+        ssrs_visualization_name: Optional[str] = Field(default=None, description="")
 
     attributes: SSRS.Attributes = Field(
         default_factory=lambda: SSRS.Attributes(),

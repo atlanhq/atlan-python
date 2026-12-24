@@ -72,6 +72,10 @@ class SSRSReport(SSRS):
     """
     TBC
     """
+    SSRS_VISUALIZATIONS: ClassVar[RelationField] = RelationField("ssrsVisualizations")
+    """
+    TBC
+    """
 
     _convenience_properties: ClassVar[List[str]] = [
         "ssrs_report_size",
@@ -82,6 +86,7 @@ class SSRSReport(SSRS):
         "ssrs_linked_from_reports",
         "ssrs_folder",
         "ssrs_data_sets",
+        "ssrs_visualizations",
     ]
 
     @property
@@ -182,6 +187,18 @@ class SSRSReport(SSRS):
             self.attributes = self.Attributes()
         self.attributes.ssrs_data_sets = ssrs_data_sets
 
+    @property
+    def ssrs_visualizations(self) -> Optional[List[SSRSVisualization]]:
+        return None if self.attributes is None else self.attributes.ssrs_visualizations
+
+    @ssrs_visualizations.setter
+    def ssrs_visualizations(
+        self, ssrs_visualizations: Optional[List[SSRSVisualization]]
+    ):
+        if self.attributes is None:
+            self.attributes = self.Attributes()
+        self.attributes.ssrs_visualizations = ssrs_visualizations
+
     class Attributes(SSRS.Attributes):
         ssrs_report_size: Optional[int] = Field(default=None, description="")
         ssrs_report_parameters: Optional[str] = Field(default=None, description="")
@@ -201,6 +218,9 @@ class SSRSReport(SSRS):
         ssrs_data_sets: Optional[List[SSRSDataSet]] = Field(
             default=None, description=""
         )  # relationship
+        ssrs_visualizations: Optional[List[SSRSVisualization]] = Field(
+            default=None, description=""
+        )  # relationship
 
     attributes: SSRSReport.Attributes = Field(
         default_factory=lambda: SSRSReport.Attributes(),
@@ -214,5 +234,6 @@ class SSRSReport(SSRS):
 
 from .s_s_r_s_data_set import SSRSDataSet  # noqa: E402, F401
 from .s_s_r_s_folder import SSRSFolder  # noqa: E402, F401
+from .s_s_r_s_visualization import SSRSVisualization  # noqa: E402, F401
 
 SSRSReport.Attributes.update_forward_refs()
