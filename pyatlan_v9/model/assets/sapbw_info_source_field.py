@@ -51,6 +51,9 @@ from .partial_related import RelatedPartialField, RelatedPartialObject
 from .process_related import RelatedProcess
 from .referenceable_related import RelatedReferenceable
 from .resource_related import RelatedFile, RelatedLink, RelatedReadme
+from .sage_maker_unified_studio_related import (
+    RelatedSageMakerUnifiedStudioPublishedAsset,
+)
 from .sapbw_related import (
     RelatedSAPBWInfoObject,
     RelatedSAPBWInfoSource,
@@ -117,6 +120,7 @@ class SAPBWInfoSourceField(Asset):
     README: ClassVar[Any] = None
     SAP_BW_INFO_SOURCE: ClassVar[Any] = None
     SAP_BW_INFO_OBJECTS: ClassVar[Any] = None
+    SMUS_LINKED_PUBLISHED_ASSETS: ClassVar[Any] = None
     SCHEMA_REGISTRY_SUBJECTS: ClassVar[Any] = None
     SODA_CHECKS: ClassVar[Any] = None
     INPUT_TO_SPARK_JOBS: ClassVar[Any] = None
@@ -267,6 +271,11 @@ class SAPBWInfoSourceField(Asset):
 
     sap_bw_info_objects: Union[List[RelatedSAPBWInfoObject], None, UnsetType] = UNSET
     """InfoObject (data element) referenced by this InfoSource field."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
@@ -566,6 +575,11 @@ class SAPBWInfoSourceFieldRelationshipAttributes(AssetRelationshipAttributes):
     sap_bw_info_objects: Union[List[RelatedSAPBWInfoObject], None, UnsetType] = UNSET
     """InfoObject (data element) referenced by this InfoSource field."""
 
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
+
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
     ] = UNSET
@@ -633,6 +647,7 @@ _SAPBW_INFO_SOURCE_FIELD_REL_FIELDS: List[str] = [
     "readme",
     "sap_bw_info_source",
     "sap_bw_info_objects",
+    "smus_linked_published_assets",
     "schema_registry_subjects",
     "soda_checks",
     "input_to_spark_jobs",
@@ -886,6 +901,9 @@ SAPBWInfoSourceField.LINKS = RelationField("links")
 SAPBWInfoSourceField.README = RelationField("readme")
 SAPBWInfoSourceField.SAP_BW_INFO_SOURCE = RelationField("sapBwInfoSource")
 SAPBWInfoSourceField.SAP_BW_INFO_OBJECTS = RelationField("sapBwInfoObjects")
+SAPBWInfoSourceField.SMUS_LINKED_PUBLISHED_ASSETS = RelationField(
+    "smusLinkedPublishedAssets"
+)
 SAPBWInfoSourceField.SCHEMA_REGISTRY_SUBJECTS = RelationField("schemaRegistrySubjects")
 SAPBWInfoSourceField.SODA_CHECKS = RelationField("sodaChecks")
 SAPBWInfoSourceField.INPUT_TO_SPARK_JOBS = RelationField("inputToSparkJobs")

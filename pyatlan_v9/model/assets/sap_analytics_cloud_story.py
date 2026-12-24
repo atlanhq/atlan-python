@@ -52,6 +52,9 @@ from .partial_related import RelatedPartialField, RelatedPartialObject
 from .process_related import RelatedProcess
 from .referenceable_related import RelatedReferenceable
 from .resource_related import RelatedFile, RelatedLink, RelatedReadme
+from .sage_maker_unified_studio_related import (
+    RelatedSageMakerUnifiedStudioPublishedAsset,
+)
 from .sap_analytics_cloud_related import (
     RelatedSapAnalyticsCloudFolder,
     RelatedSapAnalyticsCloudStory,
@@ -117,6 +120,7 @@ class SapAnalyticsCloudStory(Asset):
     FILES: ClassVar[Any] = None
     LINKS: ClassVar[Any] = None
     README: ClassVar[Any] = None
+    SMUS_LINKED_PUBLISHED_ASSETS: ClassVar[Any] = None
     SAP_ANALYTICS_CLOUD_FOLDER: ClassVar[Any] = None
     SCHEMA_REGISTRY_SUBJECTS: ClassVar[Any] = None
     SODA_CHECKS: ClassVar[Any] = None
@@ -270,6 +274,11 @@ class SapAnalyticsCloudStory(Asset):
 
     readme: Union[RelatedReadme, None, UnsetType] = UNSET
     """README that is linked to this asset."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     sap_analytics_cloud_folder: Union[
         RelatedSapAnalyticsCloudFolder, None, UnsetType
@@ -638,6 +647,11 @@ class SapAnalyticsCloudStoryRelationshipAttributes(AssetRelationshipAttributes):
     readme: Union[RelatedReadme, None, UnsetType] = UNSET
     """README that is linked to this asset."""
 
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
+
     sap_analytics_cloud_folder: Union[
         RelatedSapAnalyticsCloudFolder, None, UnsetType
     ] = UNSET
@@ -708,6 +722,7 @@ _SAP_ANALYTICS_CLOUD_STORY_REL_FIELDS: List[str] = [
     "files",
     "links",
     "readme",
+    "smus_linked_published_assets",
     "sap_analytics_cloud_folder",
     "schema_registry_subjects",
     "soda_checks",
@@ -993,6 +1008,9 @@ SapAnalyticsCloudStory.USER_DEF_RELATIONSHIP_FROM = RelationField(
 SapAnalyticsCloudStory.FILES = RelationField("files")
 SapAnalyticsCloudStory.LINKS = RelationField("links")
 SapAnalyticsCloudStory.README = RelationField("readme")
+SapAnalyticsCloudStory.SMUS_LINKED_PUBLISHED_ASSETS = RelationField(
+    "smusLinkedPublishedAssets"
+)
 SapAnalyticsCloudStory.SAP_ANALYTICS_CLOUD_FOLDER = RelationField(
     "sapAnalyticsCloudFolder"
 )

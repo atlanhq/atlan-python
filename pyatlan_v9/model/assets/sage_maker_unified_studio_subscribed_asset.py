@@ -124,6 +124,7 @@ class SageMakerUnifiedStudioSubscribedAsset(Asset):
     SMUS_PROJECT: ClassVar[Any] = None
     SMUS_ASSET_SCHEMAS: ClassVar[Any] = None
     SMUS_PUBLISHED_ASSET: ClassVar[Any] = None
+    SMUS_LINKED_PUBLISHED_ASSETS: ClassVar[Any] = None
     SCHEMA_REGISTRY_SUBJECTS: ClassVar[Any] = None
     SODA_CHECKS: ClassVar[Any] = None
     INPUT_TO_SPARK_JOBS: ClassVar[Any] = None
@@ -296,6 +297,11 @@ class SageMakerUnifiedStudioSubscribedAsset(Asset):
         RelatedSageMakerUnifiedStudioPublishedAsset, None, UnsetType
     ] = UNSET
     """Published asset associated with this subscribed asset."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
@@ -625,6 +631,11 @@ class SageMakerUnifiedStudioSubscribedAssetRelationshipAttributes(
     ] = UNSET
     """Published asset associated with this subscribed asset."""
 
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
+
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
     ] = UNSET
@@ -695,6 +706,7 @@ _SAGE_MAKER_UNIFIED_STUDIO_SUBSCRIBED_ASSET_REL_FIELDS: List[str] = [
     "smus_project",
     "smus_asset_schemas",
     "smus_published_asset",
+    "smus_linked_published_assets",
     "schema_registry_subjects",
     "soda_checks",
     "input_to_spark_jobs",
@@ -1050,6 +1062,9 @@ SageMakerUnifiedStudioSubscribedAsset.SMUS_ASSET_SCHEMAS = RelationField(
 )
 SageMakerUnifiedStudioSubscribedAsset.SMUS_PUBLISHED_ASSET = RelationField(
     "smusPublishedAsset"
+)
+SageMakerUnifiedStudioSubscribedAsset.SMUS_LINKED_PUBLISHED_ASSETS = RelationField(
+    "smusLinkedPublishedAssets"
 )
 SageMakerUnifiedStudioSubscribedAsset.SCHEMA_REGISTRY_SUBJECTS = RelationField(
     "schemaRegistrySubjects"

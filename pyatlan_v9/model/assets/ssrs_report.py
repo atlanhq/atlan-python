@@ -52,10 +52,18 @@ from .partial_related import RelatedPartialField, RelatedPartialObject
 from .process_related import RelatedProcess
 from .referenceable_related import RelatedReferenceable
 from .resource_related import RelatedFile, RelatedLink, RelatedReadme
+from .sage_maker_unified_studio_related import (
+    RelatedSageMakerUnifiedStudioPublishedAsset,
+)
 from .schema_registry_related import RelatedSchemaRegistrySubject
 from .soda_related import RelatedSodaCheck
 from .spark_related import RelatedSparkJob
-from .ssrs_related import RelatedSSRSDataSet, RelatedSSRSFolder, RelatedSSRSReport
+from .ssrs_related import (
+    RelatedSSRSDataSet,
+    RelatedSSRSFolder,
+    RelatedSSRSReport,
+    RelatedSSRSVisualization,
+)
 
 # =============================================================================
 # FLAT ASSET CLASS
@@ -72,6 +80,10 @@ class SSRSReport(Asset):
     SSRS_REPORT_PARAMETERS: ClassVar[Any] = None
     SSRS_REPORT_DATA_SET_COUNT: ClassVar[Any] = None
     SSRS_REPORT_DATA_SOURCE_COUNT: ClassVar[Any] = None
+    SSRS_REPORT_IS_LINKED_REPORT: ClassVar[Any] = None
+    SSRS_REPORT_LINKED_FROM_REPORT_QUALIFIED_NAME: ClassVar[Any] = None
+    SSRS_REPORT_LINKED_FROM_REPORT_NAME: ClassVar[Any] = None
+    SSRS_REPORT_LAYOUT_TEXTS: ClassVar[Any] = None
     SSRS_PATH: ClassVar[Any] = None
     SSRS_USED_IN_REPORTS: ClassVar[Any] = None
     SSRS_HIDDEN: ClassVar[Any] = None
@@ -85,6 +97,8 @@ class SSRSReport(Asset):
     SSRS_REPORT_NAME: ClassVar[Any] = None
     SSRS_DATA_SET_QUALIFIED_NAME: ClassVar[Any] = None
     SSRS_DATA_SET_NAME: ClassVar[Any] = None
+    SSRS_VISUALIZATION_QUALIFIED_NAME: ClassVar[Any] = None
+    SSRS_VISUALIZATION_NAME: ClassVar[Any] = None
     CATALOG_DATASET_GUID: ClassVar[Any] = None
     INPUT_TO_AIRFLOW_TASKS: ClassVar[Any] = None
     OUTPUT_FROM_AIRFLOW_TASKS: ClassVar[Any] = None
@@ -119,6 +133,8 @@ class SSRSReport(Asset):
     SSRS_LINKED_FROM_REPORTS: ClassVar[Any] = None
     SSRS_LINKED_REPORTS: ClassVar[Any] = None
     SSRS_DATA_SETS: ClassVar[Any] = None
+    SSRS_VISUALIZATIONS: ClassVar[Any] = None
+    SMUS_LINKED_PUBLISHED_ASSETS: ClassVar[Any] = None
     SCHEMA_REGISTRY_SUBJECTS: ClassVar[Any] = None
     SODA_CHECKS: ClassVar[Any] = None
     INPUT_TO_SPARK_JOBS: ClassVar[Any] = None
@@ -135,6 +151,18 @@ class SSRSReport(Asset):
 
     ssrs_report_data_source_count: Union[int, None, UnsetType] = UNSET
     """Number of data sources in this report."""
+
+    ssrs_report_is_linked_report: Union[bool, None, UnsetType] = UNSET
+    """Whether this report is a linked report (an alias of a source report). Missing is treated as false."""
+
+    ssrs_report_linked_from_report_qualified_name: Union[str, None, UnsetType] = UNSET
+    """Unique name of the source (parent) report this linked report aliases."""
+
+    ssrs_report_linked_from_report_name: Union[str, None, UnsetType] = UNSET
+    """Simple name of the source (parent) report this linked report aliases."""
+
+    ssrs_report_layout_texts: Union[List[str], None, UnsetType] = UNSET
+    """Texts the report shows outside its visualizations, such as its title, each as static text or as the expression that produces it."""
 
     ssrs_path: Union[str, None, UnsetType] = UNSET
     """Path of the asset in SSRS."""
@@ -170,10 +198,16 @@ class SSRSReport(Asset):
     """Simple name of the Report asset that contains this asset."""
 
     ssrs_data_set_qualified_name: Union[str, None, UnsetType] = UNSET
-    """Unique name of the DataSet asset that contains this asset."""
+    """Unique name of the DataSet asset that contains this asset, or that this asset reads its data from."""
 
     ssrs_data_set_name: Union[str, None, UnsetType] = UNSET
-    """Simple name of the DataSet asset that contains this asset."""
+    """Simple name of the DataSet asset that contains this asset, or that this asset reads its data from."""
+
+    ssrs_visualization_qualified_name: Union[str, None, UnsetType] = UNSET
+    """Unique name of the Visualization asset that contains this asset."""
+
+    ssrs_visualization_name: Union[str, None, UnsetType] = UNSET
+    """Simple name of the Visualization asset that contains this asset."""
 
     catalog_dataset_guid: Union[str, None, UnsetType] = UNSET
     """Unique identifier of the dataset this asset belongs to."""
@@ -284,6 +318,14 @@ class SSRSReport(Asset):
 
     ssrs_data_sets: Union[List[RelatedSSRSDataSet], None, UnsetType] = UNSET
     """Data sets contained in the report."""
+
+    ssrs_visualizations: Union[List[RelatedSSRSVisualization], None, UnsetType] = UNSET
+    """Visualizations contained in the report."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
@@ -483,6 +525,18 @@ class SSRSReportAttributes(AssetAttributes):
     ssrs_report_data_source_count: Union[int, None, UnsetType] = UNSET
     """Number of data sources in this report."""
 
+    ssrs_report_is_linked_report: Union[bool, None, UnsetType] = UNSET
+    """Whether this report is a linked report (an alias of a source report). Missing is treated as false."""
+
+    ssrs_report_linked_from_report_qualified_name: Union[str, None, UnsetType] = UNSET
+    """Unique name of the source (parent) report this linked report aliases."""
+
+    ssrs_report_linked_from_report_name: Union[str, None, UnsetType] = UNSET
+    """Simple name of the source (parent) report this linked report aliases."""
+
+    ssrs_report_layout_texts: Union[List[str], None, UnsetType] = UNSET
+    """Texts the report shows outside its visualizations, such as its title, each as static text or as the expression that produces it."""
+
     ssrs_path: Union[str, None, UnsetType] = UNSET
     """Path of the asset in SSRS."""
 
@@ -517,10 +571,16 @@ class SSRSReportAttributes(AssetAttributes):
     """Simple name of the Report asset that contains this asset."""
 
     ssrs_data_set_qualified_name: Union[str, None, UnsetType] = UNSET
-    """Unique name of the DataSet asset that contains this asset."""
+    """Unique name of the DataSet asset that contains this asset, or that this asset reads its data from."""
 
     ssrs_data_set_name: Union[str, None, UnsetType] = UNSET
-    """Simple name of the DataSet asset that contains this asset."""
+    """Simple name of the DataSet asset that contains this asset, or that this asset reads its data from."""
+
+    ssrs_visualization_qualified_name: Union[str, None, UnsetType] = UNSET
+    """Unique name of the Visualization asset that contains this asset."""
+
+    ssrs_visualization_name: Union[str, None, UnsetType] = UNSET
+    """Simple name of the Visualization asset that contains this asset."""
 
     catalog_dataset_guid: Union[str, None, UnsetType] = UNSET
     """Unique identifier of the dataset this asset belongs to."""
@@ -636,6 +696,14 @@ class SSRSReportRelationshipAttributes(AssetRelationshipAttributes):
     ssrs_data_sets: Union[List[RelatedSSRSDataSet], None, UnsetType] = UNSET
     """Data sets contained in the report."""
 
+    ssrs_visualizations: Union[List[RelatedSSRSVisualization], None, UnsetType] = UNSET
+    """Visualizations contained in the report."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
+
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
     ] = UNSET
@@ -703,6 +771,8 @@ _SSRS_REPORT_REL_FIELDS: List[str] = [
     "ssrs_linked_from_reports",
     "ssrs_linked_reports",
     "ssrs_data_sets",
+    "ssrs_visualizations",
+    "smus_linked_published_assets",
     "schema_registry_subjects",
     "soda_checks",
     "input_to_spark_jobs",
@@ -717,6 +787,12 @@ def _populate_ssrs_report_attrs(attrs: SSRSReportAttributes, obj: SSRSReport) ->
     attrs.ssrs_report_parameters = obj.ssrs_report_parameters
     attrs.ssrs_report_data_set_count = obj.ssrs_report_data_set_count
     attrs.ssrs_report_data_source_count = obj.ssrs_report_data_source_count
+    attrs.ssrs_report_is_linked_report = obj.ssrs_report_is_linked_report
+    attrs.ssrs_report_linked_from_report_qualified_name = (
+        obj.ssrs_report_linked_from_report_qualified_name
+    )
+    attrs.ssrs_report_linked_from_report_name = obj.ssrs_report_linked_from_report_name
+    attrs.ssrs_report_layout_texts = obj.ssrs_report_layout_texts
     attrs.ssrs_path = obj.ssrs_path
     attrs.ssrs_used_in_reports = obj.ssrs_used_in_reports
     attrs.ssrs_hidden = obj.ssrs_hidden
@@ -730,6 +806,8 @@ def _populate_ssrs_report_attrs(attrs: SSRSReportAttributes, obj: SSRSReport) ->
     attrs.ssrs_report_name = obj.ssrs_report_name
     attrs.ssrs_data_set_qualified_name = obj.ssrs_data_set_qualified_name
     attrs.ssrs_data_set_name = obj.ssrs_data_set_name
+    attrs.ssrs_visualization_qualified_name = obj.ssrs_visualization_qualified_name
+    attrs.ssrs_visualization_name = obj.ssrs_visualization_name
     attrs.catalog_dataset_guid = obj.catalog_dataset_guid
 
 
@@ -740,6 +818,14 @@ def _extract_ssrs_report_attrs(attrs: SSRSReportAttributes) -> dict:
     result["ssrs_report_parameters"] = attrs.ssrs_report_parameters
     result["ssrs_report_data_set_count"] = attrs.ssrs_report_data_set_count
     result["ssrs_report_data_source_count"] = attrs.ssrs_report_data_source_count
+    result["ssrs_report_is_linked_report"] = attrs.ssrs_report_is_linked_report
+    result["ssrs_report_linked_from_report_qualified_name"] = (
+        attrs.ssrs_report_linked_from_report_qualified_name
+    )
+    result["ssrs_report_linked_from_report_name"] = (
+        attrs.ssrs_report_linked_from_report_name
+    )
+    result["ssrs_report_layout_texts"] = attrs.ssrs_report_layout_texts
     result["ssrs_path"] = attrs.ssrs_path
     result["ssrs_used_in_reports"] = attrs.ssrs_used_in_reports
     result["ssrs_hidden"] = attrs.ssrs_hidden
@@ -755,6 +841,10 @@ def _extract_ssrs_report_attrs(attrs: SSRSReportAttributes) -> dict:
     result["ssrs_report_name"] = attrs.ssrs_report_name
     result["ssrs_data_set_qualified_name"] = attrs.ssrs_data_set_qualified_name
     result["ssrs_data_set_name"] = attrs.ssrs_data_set_name
+    result["ssrs_visualization_qualified_name"] = (
+        attrs.ssrs_visualization_qualified_name
+    )
+    result["ssrs_visualization_name"] = attrs.ssrs_visualization_name
     result["catalog_dataset_guid"] = attrs.catalog_dataset_guid
     return result
 
@@ -868,6 +958,7 @@ from pyatlan.model.fields.atlan_fields import (  # noqa: E402
     KeywordField,
     NumericField,
     RelationField,
+    TextField,
 )
 
 SSRSReport.SSRS_REPORT_SIZE = NumericField("ssrsReportSize", "ssrsReportSize")
@@ -879,6 +970,18 @@ SSRSReport.SSRS_REPORT_DATA_SET_COUNT = NumericField(
 )
 SSRSReport.SSRS_REPORT_DATA_SOURCE_COUNT = NumericField(
     "ssrsReportDataSourceCount", "ssrsReportDataSourceCount"
+)
+SSRSReport.SSRS_REPORT_IS_LINKED_REPORT = BooleanField(
+    "ssrsReportIsLinkedReport", "ssrsReportIsLinkedReport"
+)
+SSRSReport.SSRS_REPORT_LINKED_FROM_REPORT_QUALIFIED_NAME = KeywordField(
+    "ssrsReportLinkedFromReportQualifiedName", "ssrsReportLinkedFromReportQualifiedName"
+)
+SSRSReport.SSRS_REPORT_LINKED_FROM_REPORT_NAME = KeywordField(
+    "ssrsReportLinkedFromReportName", "ssrsReportLinkedFromReportName"
+)
+SSRSReport.SSRS_REPORT_LAYOUT_TEXTS = TextField(
+    "ssrsReportLayoutTexts", "ssrsReportLayoutTexts"
 )
 SSRSReport.SSRS_PATH = KeywordField("ssrsPath", "ssrsPath")
 SSRSReport.SSRS_USED_IN_REPORTS = BooleanField("ssrsUsedInReports", "ssrsUsedInReports")
@@ -903,6 +1006,12 @@ SSRSReport.SSRS_DATA_SET_QUALIFIED_NAME = KeywordField(
     "ssrsDataSetQualifiedName", "ssrsDataSetQualifiedName"
 )
 SSRSReport.SSRS_DATA_SET_NAME = KeywordField("ssrsDataSetName", "ssrsDataSetName")
+SSRSReport.SSRS_VISUALIZATION_QUALIFIED_NAME = KeywordField(
+    "ssrsVisualizationQualifiedName", "ssrsVisualizationQualifiedName"
+)
+SSRSReport.SSRS_VISUALIZATION_NAME = KeywordField(
+    "ssrsVisualizationName", "ssrsVisualizationName"
+)
 SSRSReport.CATALOG_DATASET_GUID = KeywordField(
     "catalogDatasetGuid", "catalogDatasetGuid"
 )
@@ -941,6 +1050,8 @@ SSRSReport.SSRS_FOLDER = RelationField("ssrsFolder")
 SSRSReport.SSRS_LINKED_FROM_REPORTS = RelationField("ssrsLinkedFromReports")
 SSRSReport.SSRS_LINKED_REPORTS = RelationField("ssrsLinkedReports")
 SSRSReport.SSRS_DATA_SETS = RelationField("ssrsDataSets")
+SSRSReport.SSRS_VISUALIZATIONS = RelationField("ssrsVisualizations")
+SSRSReport.SMUS_LINKED_PUBLISHED_ASSETS = RelationField("smusLinkedPublishedAssets")
 SSRSReport.SCHEMA_REGISTRY_SUBJECTS = RelationField("schemaRegistrySubjects")
 SSRSReport.SODA_CHECKS = RelationField("sodaChecks")
 SSRSReport.INPUT_TO_SPARK_JOBS = RelationField("inputToSparkJobs")

@@ -76,6 +76,9 @@ from .partial_related import RelatedPartialField, RelatedPartialObject
 from .process_related import RelatedProcess
 from .referenceable_related import RelatedReferenceable
 from .resource_related import RelatedFile, RelatedLink, RelatedReadme
+from .sage_maker_unified_studio_related import (
+    RelatedSageMakerUnifiedStudioPublishedAsset,
+)
 from .schema_registry_related import RelatedSchemaRegistrySubject
 from .soda_related import RelatedSodaCheck
 from .spark_related import RelatedSparkJob
@@ -102,6 +105,7 @@ class DataQualityRule(Asset):
     DQ_RULE_SOURCE_SYNC_RAW_ERROR: ClassVar[Any] = None
     DQ_RULE_SOURCE_SYNCED_AT: ClassVar[Any] = None
     DQ_RULE_LATEST_RESULT: ClassVar[Any] = None
+    DQ_RULE_LATEST_RUN_ERROR_MESSAGE: ClassVar[Any] = None
     DQ_RULE_LATEST_RESULT_COMPUTED_AT: ClassVar[Any] = None
     DQ_RULE_LATEST_RESULT_FETCHED_AT: ClassVar[Any] = None
     DQ_RULE_LATEST_METRIC_VALUE: ClassVar[Any] = None
@@ -154,6 +158,7 @@ class DataQualityRule(Asset):
     FILES: ClassVar[Any] = None
     LINKS: ClassVar[Any] = None
     README: ClassVar[Any] = None
+    SMUS_LINKED_PUBLISHED_ASSETS: ClassVar[Any] = None
     SCHEMA_REGISTRY_SUBJECTS: ClassVar[Any] = None
     SODA_CHECKS: ClassVar[Any] = None
     INPUT_TO_SPARK_JOBS: ClassVar[Any] = None
@@ -188,6 +193,9 @@ class DataQualityRule(Asset):
 
     dq_rule_latest_result: Union[str, None, UnsetType] = UNSET
     """Latest result of the rule."""
+
+    dq_rule_latest_run_error_message: Union[str, None, UnsetType] = UNSET
+    """Why the latest run errored out, as the source reported it. Set only when ruleLatestResult is "ERROR"."""
 
     dq_rule_latest_result_computed_at: Union[int, None, UnsetType] = UNSET
     """Time (epoch) at which the latest rule result was evaluated."""
@@ -360,6 +368,11 @@ class DataQualityRule(Asset):
 
     readme: Union[RelatedReadme, None, UnsetType] = UNSET
     """README that is linked to this asset."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
@@ -1215,6 +1228,9 @@ class DataQualityRuleAttributes(AssetAttributes):
     dq_rule_latest_result: Union[str, None, UnsetType] = UNSET
     """Latest result of the rule."""
 
+    dq_rule_latest_run_error_message: Union[str, None, UnsetType] = UNSET
+    """Why the latest run errored out, as the source reported it. Set only when ruleLatestResult is "ERROR"."""
+
     dq_rule_latest_result_computed_at: Union[int, None, UnsetType] = UNSET
     """Time (epoch) at which the latest rule result was evaluated."""
 
@@ -1391,6 +1407,11 @@ class DataQualityRuleRelationshipAttributes(AssetRelationshipAttributes):
     readme: Union[RelatedReadme, None, UnsetType] = UNSET
     """README that is linked to this asset."""
 
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
+
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
     ] = UNSET
@@ -1461,6 +1482,7 @@ _DATA_QUALITY_RULE_REL_FIELDS: List[str] = [
     "files",
     "links",
     "readme",
+    "smus_linked_published_assets",
     "schema_registry_subjects",
     "soda_checks",
     "input_to_spark_jobs",
@@ -1487,6 +1509,7 @@ def _populate_data_quality_rule_attrs(
     attrs.dq_rule_source_sync_raw_error = obj.dq_rule_source_sync_raw_error
     attrs.dq_rule_source_synced_at = obj.dq_rule_source_synced_at
     attrs.dq_rule_latest_result = obj.dq_rule_latest_result
+    attrs.dq_rule_latest_run_error_message = obj.dq_rule_latest_run_error_message
     attrs.dq_rule_latest_result_computed_at = obj.dq_rule_latest_result_computed_at
     attrs.dq_rule_latest_result_fetched_at = obj.dq_rule_latest_result_fetched_at
     attrs.dq_rule_latest_metric_value = obj.dq_rule_latest_metric_value
@@ -1532,6 +1555,7 @@ def _extract_data_quality_rule_attrs(attrs: DataQualityRuleAttributes) -> dict:
     result["dq_rule_source_sync_raw_error"] = attrs.dq_rule_source_sync_raw_error
     result["dq_rule_source_synced_at"] = attrs.dq_rule_source_synced_at
     result["dq_rule_latest_result"] = attrs.dq_rule_latest_result
+    result["dq_rule_latest_run_error_message"] = attrs.dq_rule_latest_run_error_message
     result["dq_rule_latest_result_computed_at"] = (
         attrs.dq_rule_latest_result_computed_at
     )
@@ -1710,6 +1734,9 @@ DataQualityRule.DQ_RULE_SOURCE_SYNCED_AT = NumericField(
 DataQualityRule.DQ_RULE_LATEST_RESULT = KeywordField(
     "dqRuleLatestResult", "dqRuleLatestResult"
 )
+DataQualityRule.DQ_RULE_LATEST_RUN_ERROR_MESSAGE = KeywordField(
+    "dqRuleLatestRunErrorMessage", "dqRuleLatestRunErrorMessage"
+)
 DataQualityRule.DQ_RULE_LATEST_RESULT_COMPUTED_AT = NumericField(
     "dqRuleLatestResultComputedAt", "dqRuleLatestResultComputedAt"
 )
@@ -1796,6 +1823,9 @@ DataQualityRule.USER_DEF_RELATIONSHIP_FROM = RelationField("userDefRelationshipF
 DataQualityRule.FILES = RelationField("files")
 DataQualityRule.LINKS = RelationField("links")
 DataQualityRule.README = RelationField("readme")
+DataQualityRule.SMUS_LINKED_PUBLISHED_ASSETS = RelationField(
+    "smusLinkedPublishedAssets"
+)
 DataQualityRule.SCHEMA_REGISTRY_SUBJECTS = RelationField("schemaRegistrySubjects")
 DataQualityRule.SODA_CHECKS = RelationField("sodaChecks")
 DataQualityRule.INPUT_TO_SPARK_JOBS = RelationField("inputToSparkJobs")

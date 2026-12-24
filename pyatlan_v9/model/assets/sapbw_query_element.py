@@ -51,6 +51,9 @@ from .partial_related import RelatedPartialField, RelatedPartialObject
 from .process_related import RelatedProcess
 from .referenceable_related import RelatedReferenceable
 from .resource_related import RelatedFile, RelatedLink, RelatedReadme
+from .sage_maker_unified_studio_related import (
+    RelatedSageMakerUnifiedStudioPublishedAsset,
+)
 from .sapbw_related import (
     RelatedSAPBWInfoObject,
     RelatedSAPBWQuery,
@@ -116,6 +119,7 @@ class SAPBWQueryElement(Asset):
     README: ClassVar[Any] = None
     SAP_BW_QUERY: ClassVar[Any] = None
     SAP_BW_INFO_OBJECTS: ClassVar[Any] = None
+    SMUS_LINKED_PUBLISHED_ASSETS: ClassVar[Any] = None
     SCHEMA_REGISTRY_SUBJECTS: ClassVar[Any] = None
     SODA_CHECKS: ClassVar[Any] = None
     INPUT_TO_SPARK_JOBS: ClassVar[Any] = None
@@ -263,6 +267,11 @@ class SAPBWQueryElement(Asset):
 
     sap_bw_info_objects: Union[List[RelatedSAPBWInfoObject], None, UnsetType] = UNSET
     """InfoObjects referenced by this query element."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
@@ -559,6 +568,11 @@ class SAPBWQueryElementRelationshipAttributes(AssetRelationshipAttributes):
     sap_bw_info_objects: Union[List[RelatedSAPBWInfoObject], None, UnsetType] = UNSET
     """InfoObjects referenced by this query element."""
 
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
+
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
     ] = UNSET
@@ -626,6 +640,7 @@ _SAPBW_QUERY_ELEMENT_REL_FIELDS: List[str] = [
     "readme",
     "sap_bw_query",
     "sap_bw_info_objects",
+    "smus_linked_published_assets",
     "schema_registry_subjects",
     "soda_checks",
     "input_to_spark_jobs",
@@ -865,6 +880,9 @@ SAPBWQueryElement.LINKS = RelationField("links")
 SAPBWQueryElement.README = RelationField("readme")
 SAPBWQueryElement.SAP_BW_QUERY = RelationField("sapBwQuery")
 SAPBWQueryElement.SAP_BW_INFO_OBJECTS = RelationField("sapBwInfoObjects")
+SAPBWQueryElement.SMUS_LINKED_PUBLISHED_ASSETS = RelationField(
+    "smusLinkedPublishedAssets"
+)
 SAPBWQueryElement.SCHEMA_REGISTRY_SUBJECTS = RelationField("schemaRegistrySubjects")
 SAPBWQueryElement.SODA_CHECKS = RelationField("sodaChecks")
 SAPBWQueryElement.INPUT_TO_SPARK_JOBS = RelationField("inputToSparkJobs")

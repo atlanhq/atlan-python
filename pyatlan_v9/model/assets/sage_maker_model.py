@@ -59,6 +59,9 @@ from .sage_maker_related import (
     RelatedSageMakerModelDeployment,
     RelatedSageMakerModelGroup,
 )
+from .sage_maker_unified_studio_related import (
+    RelatedSageMakerUnifiedStudioPublishedAsset,
+)
 from .schema_registry_related import RelatedSchemaRegistrySubject
 from .soda_related import RelatedSodaCheck
 from .spark_related import RelatedSparkJob
@@ -134,6 +137,7 @@ class SageMakerModel(Asset):
     README: ClassVar[Any] = None
     SAGE_MAKER_MODEL_GROUP: ClassVar[Any] = None
     SAGE_MAKER_MODEL_DEPLOYMENTS: ClassVar[Any] = None
+    SMUS_LINKED_PUBLISHED_ASSETS: ClassVar[Any] = None
     SCHEMA_REGISTRY_SUBJECTS: ClassVar[Any] = None
     SODA_CHECKS: ClassVar[Any] = None
     INPUT_TO_SPARK_JOBS: ClassVar[Any] = None
@@ -342,6 +346,11 @@ class SageMakerModel(Asset):
         List[RelatedSageMakerModelDeployment], None, UnsetType
     ] = UNSET
     """Deployments (endpoints) of this SageMaker Model."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
@@ -746,6 +755,11 @@ class SageMakerModelRelationshipAttributes(AssetRelationshipAttributes):
     ] = UNSET
     """Deployments (endpoints) of this SageMaker Model."""
 
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
+
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
     ] = UNSET
@@ -814,6 +828,7 @@ _SAGE_MAKER_MODEL_REL_FIELDS: List[str] = [
     "readme",
     "sage_maker_model_group",
     "sage_maker_model_deployments",
+    "smus_linked_published_assets",
     "schema_registry_subjects",
     "soda_checks",
     "input_to_spark_jobs",
@@ -1131,6 +1146,7 @@ SageMakerModel.LINKS = RelationField("links")
 SageMakerModel.README = RelationField("readme")
 SageMakerModel.SAGE_MAKER_MODEL_GROUP = RelationField("sageMakerModelGroup")
 SageMakerModel.SAGE_MAKER_MODEL_DEPLOYMENTS = RelationField("sageMakerModelDeployments")
+SageMakerModel.SMUS_LINKED_PUBLISHED_ASSETS = RelationField("smusLinkedPublishedAssets")
 SageMakerModel.SCHEMA_REGISTRY_SUBJECTS = RelationField("schemaRegistrySubjects")
 SageMakerModel.SODA_CHECKS = RelationField("sodaChecks")
 SageMakerModel.INPUT_TO_SPARK_JOBS = RelationField("inputToSparkJobs")

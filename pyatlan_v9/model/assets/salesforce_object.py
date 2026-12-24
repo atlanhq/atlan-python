@@ -52,6 +52,9 @@ from .partial_related import RelatedPartialField, RelatedPartialObject
 from .process_related import RelatedProcess
 from .referenceable_related import RelatedReferenceable
 from .resource_related import RelatedFile, RelatedLink, RelatedReadme
+from .sage_maker_unified_studio_related import (
+    RelatedSageMakerUnifiedStudioPublishedAsset,
+)
 from .salesforce_related import (
     RelatedSalesforceField,
     RelatedSalesforceObject,
@@ -108,6 +111,7 @@ class SalesforceObject(Asset):
     FILES: ClassVar[Any] = None
     LINKS: ClassVar[Any] = None
     README: ClassVar[Any] = None
+    SMUS_LINKED_PUBLISHED_ASSETS: ClassVar[Any] = None
     ORGANIZATION: ClassVar[Any] = None
     FIELDS: ClassVar[Any] = None
     LOOKUP_FIELDS: ClassVar[Any] = None
@@ -231,6 +235,11 @@ class SalesforceObject(Asset):
 
     readme: Union[RelatedReadme, None, UnsetType] = UNSET
     """README that is linked to this asset."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     organization: Union[RelatedSalesforceOrganization, None, UnsetType] = UNSET
     """Organization in which this object exists."""
@@ -548,6 +557,11 @@ class SalesforceObjectRelationshipAttributes(AssetRelationshipAttributes):
     readme: Union[RelatedReadme, None, UnsetType] = UNSET
     """README that is linked to this asset."""
 
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
+
     organization: Union[RelatedSalesforceOrganization, None, UnsetType] = UNSET
     """Organization in which this object exists."""
 
@@ -622,6 +636,7 @@ _SALESFORCE_OBJECT_REL_FIELDS: List[str] = [
     "files",
     "links",
     "readme",
+    "smus_linked_published_assets",
     "organization",
     "fields",
     "lookup_fields",
@@ -824,6 +839,9 @@ SalesforceObject.USER_DEF_RELATIONSHIP_FROM = RelationField("userDefRelationship
 SalesforceObject.FILES = RelationField("files")
 SalesforceObject.LINKS = RelationField("links")
 SalesforceObject.README = RelationField("readme")
+SalesforceObject.SMUS_LINKED_PUBLISHED_ASSETS = RelationField(
+    "smusLinkedPublishedAssets"
+)
 SalesforceObject.ORGANIZATION = RelationField("organization")
 SalesforceObject.FIELDS = RelationField("fields")
 SalesforceObject.LOOKUP_FIELDS = RelationField("lookupFields")

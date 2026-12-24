@@ -53,6 +53,7 @@ from .resource_related import RelatedFile, RelatedLink, RelatedReadme
 from .sage_maker_unified_studio_related import (
     RelatedSageMakerUnifiedStudioAsset,
     RelatedSageMakerUnifiedStudioAssetSchema,
+    RelatedSageMakerUnifiedStudioPublishedAsset,
 )
 from .schema_registry_related import RelatedSchemaRegistrySubject
 from .soda_related import RelatedSodaCheck
@@ -111,6 +112,7 @@ class SageMakerUnifiedStudioAsset(Asset):
     LINKS: ClassVar[Any] = None
     README: ClassVar[Any] = None
     SMUS_ASSET_SCHEMAS: ClassVar[Any] = None
+    SMUS_LINKED_PUBLISHED_ASSETS: ClassVar[Any] = None
     SCHEMA_REGISTRY_SUBJECTS: ClassVar[Any] = None
     SODA_CHECKS: ClassVar[Any] = None
     INPUT_TO_SPARK_JOBS: ClassVar[Any] = None
@@ -251,6 +253,11 @@ class SageMakerUnifiedStudioAsset(Asset):
         List[RelatedSageMakerUnifiedStudioAssetSchema], None, UnsetType
     ] = UNSET
     """Schemas that exist within this published asset."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
@@ -528,6 +535,11 @@ class SageMakerUnifiedStudioAssetRelationshipAttributes(AssetRelationshipAttribu
     ] = UNSET
     """Schemas that exist within this published asset."""
 
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
+
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
     ] = UNSET
@@ -594,6 +606,7 @@ _SAGE_MAKER_UNIFIED_STUDIO_ASSET_REL_FIELDS: List[str] = [
     "links",
     "readme",
     "smus_asset_schemas",
+    "smus_linked_published_assets",
     "schema_registry_subjects",
     "soda_checks",
     "input_to_spark_jobs",
@@ -852,6 +865,9 @@ SageMakerUnifiedStudioAsset.FILES = RelationField("files")
 SageMakerUnifiedStudioAsset.LINKS = RelationField("links")
 SageMakerUnifiedStudioAsset.README = RelationField("readme")
 SageMakerUnifiedStudioAsset.SMUS_ASSET_SCHEMAS = RelationField("smusAssetSchemas")
+SageMakerUnifiedStudioAsset.SMUS_LINKED_PUBLISHED_ASSETS = RelationField(
+    "smusLinkedPublishedAssets"
+)
 SageMakerUnifiedStudioAsset.SCHEMA_REGISTRY_SUBJECTS = RelationField(
     "schemaRegistrySubjects"
 )

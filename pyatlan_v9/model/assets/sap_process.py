@@ -59,6 +59,9 @@ from .power_bi_related import RelatedPowerBIDataflow
 from .process_related import RelatedColumnProcess, RelatedProcess
 from .referenceable_related import RelatedReferenceable
 from .resource_related import RelatedFile, RelatedLink, RelatedReadme
+from .sage_maker_unified_studio_related import (
+    RelatedSageMakerUnifiedStudioPublishedAsset,
+)
 from .sap_related import RelatedSAPProcess
 from .sapbw_related import RelatedSAPBWDTP
 from .schema_registry_related import RelatedSchemaRegistrySubject
@@ -136,6 +139,7 @@ class SAPProcess(Asset):
     SAP_BW_DTPS: ClassVar[Any] = None
     SQL_PROCEDURES: ClassVar[Any] = None
     SQL_FUNCTIONS: ClassVar[Any] = None
+    SMUS_LINKED_PUBLISHED_ASSETS: ClassVar[Any] = None
     SCHEMA_REGISTRY_SUBJECTS: ClassVar[Any] = None
     SODA_CHECKS: ClassVar[Any] = None
     SPARK_JOBS: ClassVar[Any] = None
@@ -252,7 +256,7 @@ class SAPProcess(Asset):
     """Individual Fabric activities contained in the process."""
 
     fivetran_connector: Union[RelatedFivetranConnector, None, UnsetType] = UNSET
-    """fivetranConnector in which this process exists."""
+    """Fivetran connector in which this process exists."""
 
     flow_orchestrated_by: Union[RelatedFlowControlOperation, None, UnsetType] = UNSET
     """Orchestrated control operation that ran these data flows (process)."""
@@ -328,6 +332,11 @@ class SAPProcess(Asset):
 
     sql_functions: Union[List[RelatedFunction], None, UnsetType] = UNSET
     """Functions used by this process."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
@@ -578,7 +587,7 @@ class SAPProcessRelationshipAttributes(AssetRelationshipAttributes):
     """Individual Fabric activities contained in the process."""
 
     fivetran_connector: Union[RelatedFivetranConnector, None, UnsetType] = UNSET
-    """fivetranConnector in which this process exists."""
+    """Fivetran connector in which this process exists."""
 
     flow_orchestrated_by: Union[RelatedFlowControlOperation, None, UnsetType] = UNSET
     """Orchestrated control operation that ran these data flows (process)."""
@@ -654,6 +663,11 @@ class SAPProcessRelationshipAttributes(AssetRelationshipAttributes):
 
     sql_functions: Union[List[RelatedFunction], None, UnsetType] = UNSET
     """Functions used by this process."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
@@ -735,6 +749,7 @@ _SAP_PROCESS_REL_FIELDS: List[str] = [
     "sap_bw_dtps",
     "sql_procedures",
     "sql_functions",
+    "smus_linked_published_assets",
     "schema_registry_subjects",
     "soda_checks",
     "spark_jobs",
@@ -968,6 +983,7 @@ SAPProcess.README = RelationField("readme")
 SAPProcess.SAP_BW_DTPS = RelationField("sapBwDtps")
 SAPProcess.SQL_PROCEDURES = RelationField("sqlProcedures")
 SAPProcess.SQL_FUNCTIONS = RelationField("sqlFunctions")
+SAPProcess.SMUS_LINKED_PUBLISHED_ASSETS = RelationField("smusLinkedPublishedAssets")
 SAPProcess.SCHEMA_REGISTRY_SUBJECTS = RelationField("schemaRegistrySubjects")
 SAPProcess.SODA_CHECKS = RelationField("sodaChecks")
 SAPProcess.SPARK_JOBS = RelationField("sparkJobs")

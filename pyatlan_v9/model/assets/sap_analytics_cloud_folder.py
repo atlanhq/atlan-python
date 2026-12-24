@@ -52,6 +52,9 @@ from .partial_related import RelatedPartialField, RelatedPartialObject
 from .process_related import RelatedProcess
 from .referenceable_related import RelatedReferenceable
 from .resource_related import RelatedFile, RelatedLink, RelatedReadme
+from .sage_maker_unified_studio_related import (
+    RelatedSageMakerUnifiedStudioPublishedAsset,
+)
 from .sap_analytics_cloud_related import (
     RelatedSapAnalyticsCloudFolder,
     RelatedSapAnalyticsCloudModel,
@@ -116,6 +119,7 @@ class SapAnalyticsCloudFolder(Asset):
     FILES: ClassVar[Any] = None
     LINKS: ClassVar[Any] = None
     README: ClassVar[Any] = None
+    SMUS_LINKED_PUBLISHED_ASSETS: ClassVar[Any] = None
     SAP_ANALYTICS_CLOUD_SUB_FOLDERS: ClassVar[Any] = None
     SAP_ANALYTICS_CLOUD_PARENT_FOLDER: ClassVar[Any] = None
     SAP_ANALYTICS_CLOUD_MODELS: ClassVar[Any] = None
@@ -266,6 +270,11 @@ class SapAnalyticsCloudFolder(Asset):
 
     readme: Union[RelatedReadme, None, UnsetType] = UNSET
     """README that is linked to this asset."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     sap_analytics_cloud_sub_folders: Union[
         List[RelatedSapAnalyticsCloudFolder], None, UnsetType
@@ -643,6 +652,11 @@ class SapAnalyticsCloudFolderRelationshipAttributes(AssetRelationshipAttributes)
     readme: Union[RelatedReadme, None, UnsetType] = UNSET
     """README that is linked to this asset."""
 
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
+
     sap_analytics_cloud_sub_folders: Union[
         List[RelatedSapAnalyticsCloudFolder], None, UnsetType
     ] = UNSET
@@ -728,6 +742,7 @@ _SAP_ANALYTICS_CLOUD_FOLDER_REL_FIELDS: List[str] = [
     "files",
     "links",
     "readme",
+    "smus_linked_published_assets",
     "sap_analytics_cloud_sub_folders",
     "sap_analytics_cloud_parent_folder",
     "sap_analytics_cloud_models",
@@ -1011,6 +1026,9 @@ SapAnalyticsCloudFolder.USER_DEF_RELATIONSHIP_FROM = RelationField(
 SapAnalyticsCloudFolder.FILES = RelationField("files")
 SapAnalyticsCloudFolder.LINKS = RelationField("links")
 SapAnalyticsCloudFolder.README = RelationField("readme")
+SapAnalyticsCloudFolder.SMUS_LINKED_PUBLISHED_ASSETS = RelationField(
+    "smusLinkedPublishedAssets"
+)
 SapAnalyticsCloudFolder.SAP_ANALYTICS_CLOUD_SUB_FOLDERS = RelationField(
     "sapAnalyticsCloudSubFolders"
 )

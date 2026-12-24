@@ -12,6 +12,8 @@ from .databricks import Databricks
 from .databricks_ai_model_context import DatabricksAIModelContext
 from .databricks_ai_model_version import DatabricksAIModelVersion
 from .databricks_dashboard import DatabricksDashboard
+from .databricks_dashboard_dimension import DatabricksDashboardDimension
+from .databricks_dashboard_measure import DatabricksDashboardMeasure
 from .databricks_external_location import DatabricksExternalLocation
 from .databricks_external_location_path import DatabricksExternalLocationPath
 from .databricks_genie_agent import DatabricksGenieAgent
@@ -22,6 +24,8 @@ from .databricks_related import (
     RelatedDatabricksAIModelContext,
     RelatedDatabricksAIModelVersion,
     RelatedDatabricksDashboard,
+    RelatedDatabricksDashboardDimension,
+    RelatedDatabricksDashboardMeasure,
     RelatedDatabricksExternalLocation,
     RelatedDatabricksExternalLocationPath,
     RelatedDatabricksGenieAgent,
@@ -40,6 +44,8 @@ __all__ = [
     "DatabricksAIModelContext",
     "DatabricksAIModelVersion",
     "DatabricksDashboard",
+    "DatabricksDashboardDimension",
+    "DatabricksDashboardMeasure",
     "DatabricksExternalLocation",
     "DatabricksExternalLocationPath",
     "DatabricksGenieAgent",
@@ -52,6 +58,8 @@ __all__ = [
     "RelatedDatabricksAIModelContext",
     "RelatedDatabricksAIModelVersion",
     "RelatedDatabricksDashboard",
+    "RelatedDatabricksDashboardDimension",
+    "RelatedDatabricksDashboardMeasure",
     "RelatedDatabricksExternalLocation",
     "RelatedDatabricksExternalLocationPath",
     "RelatedDatabricksGenieAgent",

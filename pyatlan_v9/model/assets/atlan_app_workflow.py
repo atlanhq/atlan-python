@@ -57,6 +57,9 @@ from .partial_related import RelatedPartialField, RelatedPartialObject
 from .process_related import RelatedProcess
 from .referenceable_related import RelatedReferenceable
 from .resource_related import RelatedFile, RelatedLink, RelatedReadme
+from .sage_maker_unified_studio_related import (
+    RelatedSageMakerUnifiedStudioPublishedAsset,
+)
 from .schema_registry_related import RelatedSchemaRegistrySubject
 from .soda_related import RelatedSodaCheck
 from .spark_related import RelatedSparkJob
@@ -84,6 +87,9 @@ class AtlanAppWorkflow(Asset):
     ATLAN_APP_WORKFLOW_AGENT_NAME: ClassVar[Any] = None
     ATLAN_APP_WORKFLOW_DEPLOYMENT_NAME: ClassVar[Any] = None
     ATLAN_APP_WORKFLOW_RUNTIME_MODE: ClassVar[Any] = None
+    ATLAN_APP_WORKFLOW_PRIVATE_LINK_ID: ClassVar[Any] = None
+    ATLAN_APP_WORKFLOW_SEARCH_KEYS: ClassVar[Any] = None
+    ATLAN_APP_WORKFLOW_ROLE_TRUST_ID: ClassVar[Any] = None
     ATLAN_APP_QUALIFIED_NAME: ClassVar[Any] = None
     ATLAN_APP_NAME: ClassVar[Any] = None
     ATLAN_APP_METADATA: ClassVar[Any] = None
@@ -122,6 +128,7 @@ class AtlanAppWorkflow(Asset):
     FILES: ClassVar[Any] = None
     LINKS: ClassVar[Any] = None
     README: ClassVar[Any] = None
+    SMUS_LINKED_PUBLISHED_ASSETS: ClassVar[Any] = None
     SCHEMA_REGISTRY_SUBJECTS: ClassVar[Any] = None
     SODA_CHECKS: ClassVar[Any] = None
     INPUT_TO_SPARK_JOBS: ClassVar[Any] = None
@@ -160,6 +167,15 @@ class AtlanAppWorkflow(Asset):
 
     atlan_app_workflow_runtime_mode: Union[str, None, UnsetType] = UNSET
     """Execution runtime for this workflow's runs (SDR or DIRECT). Set at workflow save and constant across the workflow's runs."""
+
+    atlan_app_workflow_private_link_id: Union[str, None, UnsetType] = UNSET
+    """Id of the private link (PrivateLink asset id, the 7-character part of its qualifiedName default/private-link/{id}) this workflow connects through. Empty when the workflow does not use a private link."""
+
+    atlan_app_workflow_search_keys: Union[List[str], None, UnsetType] = UNSET
+    """Search tokens for this workflow version, each in key=value form, for example app=databricks or connection=default/databricks/123. The automation engine derives some keys from the DAG and publishers may declare their own. A keyword field matches whole tokens, so a term query finds one key and value and a prefix query on key= finds any value of a key. New keys need no typedef change."""
+
+    atlan_app_workflow_role_trust_id: Union[str, None, UnsetType] = UNSET
+    """Id of the role trust (the 7-character id of the IAM role setup in the Heracles role trust store) this workflow assumes its AWS role through. Empty when the workflow does not use a role trust."""
 
     atlan_app_qualified_name: Union[str, None, UnsetType] = UNSET
     """Qualified name of the Atlan application this asset belongs to."""
@@ -282,6 +298,11 @@ class AtlanAppWorkflow(Asset):
 
     readme: Union[RelatedReadme, None, UnsetType] = UNSET
     """README that is linked to this asset."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
@@ -469,6 +490,15 @@ class AtlanAppWorkflowAttributes(AssetAttributes):
     atlan_app_workflow_runtime_mode: Union[str, None, UnsetType] = UNSET
     """Execution runtime for this workflow's runs (SDR or DIRECT). Set at workflow save and constant across the workflow's runs."""
 
+    atlan_app_workflow_private_link_id: Union[str, None, UnsetType] = UNSET
+    """Id of the private link (PrivateLink asset id, the 7-character part of its qualifiedName default/private-link/{id}) this workflow connects through. Empty when the workflow does not use a private link."""
+
+    atlan_app_workflow_search_keys: Union[List[str], None, UnsetType] = UNSET
+    """Search tokens for this workflow version, each in key=value form, for example app=databricks or connection=default/databricks/123. The automation engine derives some keys from the DAG and publishers may declare their own. A keyword field matches whole tokens, so a term query finds one key and value and a prefix query on key= finds any value of a key. New keys need no typedef change."""
+
+    atlan_app_workflow_role_trust_id: Union[str, None, UnsetType] = UNSET
+    """Id of the role trust (the 7-character id of the IAM role setup in the Heracles role trust store) this workflow assumes its AWS role through. Empty when the workflow does not use a role trust."""
+
     atlan_app_qualified_name: Union[str, None, UnsetType] = UNSET
     """Qualified name of the Atlan application this asset belongs to."""
 
@@ -595,6 +625,11 @@ class AtlanAppWorkflowRelationshipAttributes(AssetRelationshipAttributes):
     readme: Union[RelatedReadme, None, UnsetType] = UNSET
     """README that is linked to this asset."""
 
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
+
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
     ] = UNSET
@@ -669,6 +704,7 @@ _ATLAN_APP_WORKFLOW_REL_FIELDS: List[str] = [
     "files",
     "links",
     "readme",
+    "smus_linked_published_assets",
     "schema_registry_subjects",
     "soda_checks",
     "input_to_spark_jobs",
@@ -693,6 +729,9 @@ def _populate_atlan_app_workflow_attrs(
     attrs.atlan_app_workflow_agent_name = obj.atlan_app_workflow_agent_name
     attrs.atlan_app_workflow_deployment_name = obj.atlan_app_workflow_deployment_name
     attrs.atlan_app_workflow_runtime_mode = obj.atlan_app_workflow_runtime_mode
+    attrs.atlan_app_workflow_private_link_id = obj.atlan_app_workflow_private_link_id
+    attrs.atlan_app_workflow_search_keys = obj.atlan_app_workflow_search_keys
+    attrs.atlan_app_workflow_role_trust_id = obj.atlan_app_workflow_role_trust_id
     attrs.atlan_app_qualified_name = obj.atlan_app_qualified_name
     attrs.atlan_app_name = obj.atlan_app_name
     attrs.atlan_app_metadata = obj.atlan_app_metadata
@@ -718,6 +757,11 @@ def _extract_atlan_app_workflow_attrs(attrs: AtlanAppWorkflowAttributes) -> dict
         attrs.atlan_app_workflow_deployment_name
     )
     result["atlan_app_workflow_runtime_mode"] = attrs.atlan_app_workflow_runtime_mode
+    result["atlan_app_workflow_private_link_id"] = (
+        attrs.atlan_app_workflow_private_link_id
+    )
+    result["atlan_app_workflow_search_keys"] = attrs.atlan_app_workflow_search_keys
+    result["atlan_app_workflow_role_trust_id"] = attrs.atlan_app_workflow_role_trust_id
     result["atlan_app_qualified_name"] = attrs.atlan_app_qualified_name
     result["atlan_app_name"] = attrs.atlan_app_name
     result["atlan_app_metadata"] = attrs.atlan_app_metadata
@@ -879,6 +923,15 @@ AtlanAppWorkflow.ATLAN_APP_WORKFLOW_DEPLOYMENT_NAME = KeywordField(
 AtlanAppWorkflow.ATLAN_APP_WORKFLOW_RUNTIME_MODE = KeywordField(
     "atlanAppWorkflowRuntimeMode", "atlanAppWorkflowRuntimeMode"
 )
+AtlanAppWorkflow.ATLAN_APP_WORKFLOW_PRIVATE_LINK_ID = KeywordField(
+    "atlanAppWorkflowPrivateLinkId", "atlanAppWorkflowPrivateLinkId"
+)
+AtlanAppWorkflow.ATLAN_APP_WORKFLOW_SEARCH_KEYS = KeywordField(
+    "atlanAppWorkflowSearchKeys", "atlanAppWorkflowSearchKeys"
+)
+AtlanAppWorkflow.ATLAN_APP_WORKFLOW_ROLE_TRUST_ID = KeywordField(
+    "atlanAppWorkflowRoleTrustId", "atlanAppWorkflowRoleTrustId"
+)
 AtlanAppWorkflow.ATLAN_APP_QUALIFIED_NAME = KeywordField(
     "atlanAppQualifiedName", "atlanAppQualifiedName"
 )
@@ -927,6 +980,9 @@ AtlanAppWorkflow.USER_DEF_RELATIONSHIP_FROM = RelationField("userDefRelationship
 AtlanAppWorkflow.FILES = RelationField("files")
 AtlanAppWorkflow.LINKS = RelationField("links")
 AtlanAppWorkflow.README = RelationField("readme")
+AtlanAppWorkflow.SMUS_LINKED_PUBLISHED_ASSETS = RelationField(
+    "smusLinkedPublishedAssets"
+)
 AtlanAppWorkflow.SCHEMA_REGISTRY_SUBJECTS = RelationField("schemaRegistrySubjects")
 AtlanAppWorkflow.SODA_CHECKS = RelationField("sodaChecks")
 AtlanAppWorkflow.INPUT_TO_SPARK_JOBS = RelationField("inputToSparkJobs")
