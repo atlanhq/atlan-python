@@ -346,6 +346,8 @@ __all__ = [
     "SSRSField",
     "SSRSDataSet",
     "SSRSFolder",
+    "SSRSVisualization",
+    "SSRSVisualizationField",
     "ModeReport",
     "ModeQuery",
     "ModeChart",
@@ -927,6 +929,8 @@ from .s_s_r_s import SSRS
 from .s_s_r_s_data_set import SSRSDataSet
 from .s_s_r_s_field import SSRSField
 from .s_s_r_s_folder import SSRSFolder
+from .s_s_r_s_visualization import SSRSVisualization
+from .s_s_r_s_visualization_field import SSRSVisualizationField
 from .s_s_r_s_report import SSRSReport
 from .saa_s import SaaS
 from .sage_maker import SageMaker
