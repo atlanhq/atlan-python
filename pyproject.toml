@@ -50,7 +50,7 @@ dependencies = [
     # authlib 1.10+ requires py3.11, and only it fixes GHSA-7wgf-r6fq-5h3c, so 3.11+
     # may take 1.10.x while 3.10 stays on the last 1.9.x.
     "authlib~=1.9.12; python_version == '3.10.*'",
-    "authlib>=1.9.12,<1.11; python_version >= '3.11'",
+    "authlib~=1.10.0; python_version >= '3.11'",  # GHSA-7wgf-r6fq-5h3c
     # msgspec 0.22+ requires py3.10; keep the last 3.9-compatible on 3.9 (BLDX-1571)
     "msgspec~=0.20.0; python_version < '3.10'",
     "msgspec~=0.23.0; python_version >= '3.10'",
