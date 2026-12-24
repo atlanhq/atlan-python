@@ -60,6 +60,7 @@ def report(
 def visualization(
     client: AtlanClient, report: SSRSReport
 ) -> Generator[SSRSVisualization, None, None]:
+    assert report.qualified_name
     to_create = SSRSVisualization.creator(
         name=VISUALIZATION_NAME, ssrs_report_qualified_name=report.qualified_name
     )
@@ -74,6 +75,7 @@ def visualization(
 def visualization_field(
     client: AtlanClient, visualization: SSRSVisualization
 ) -> Generator[SSRSVisualizationField, None, None]:
+    assert visualization.qualified_name
     to_create = SSRSVisualizationField.creator(
         name=VISUALIZATION_FIELD_NAME,
         ssrs_visualization_qualified_name=visualization.qualified_name,
