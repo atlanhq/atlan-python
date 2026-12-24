@@ -55,6 +55,9 @@ from .partial_related import RelatedPartialField, RelatedPartialObject
 from .process_related import RelatedProcess
 from .referenceable_related import RelatedReferenceable
 from .resource_related import RelatedFile, RelatedLink, RelatedReadme
+from .sage_maker_unified_studio_related import (
+    RelatedSageMakerUnifiedStudioPublishedAsset,
+)
 from .schema_registry_related import RelatedSchemaRegistrySubject
 from .soda_related import RelatedSodaCheck
 from .spark_related import RelatedSparkJob
@@ -110,6 +113,7 @@ class AIApplication(Asset):
     FILES: ClassVar[Any] = None
     LINKS: ClassVar[Any] = None
     README: ClassVar[Any] = None
+    SMUS_LINKED_PUBLISHED_ASSETS: ClassVar[Any] = None
     SCHEMA_REGISTRY_SUBJECTS: ClassVar[Any] = None
     SODA_CHECKS: ClassVar[Any] = None
     INPUT_TO_SPARK_JOBS: ClassVar[Any] = None
@@ -256,6 +260,11 @@ class AIApplication(Asset):
 
     readme: Union[RelatedReadme, None, UnsetType] = UNSET
     """README that is linked to this asset."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
@@ -572,6 +581,11 @@ class AIApplicationRelationshipAttributes(AssetRelationshipAttributes):
     readme: Union[RelatedReadme, None, UnsetType] = UNSET
     """README that is linked to this asset."""
 
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
+
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
     ] = UNSET
@@ -638,6 +652,7 @@ _AI_APPLICATION_REL_FIELDS: List[str] = [
     "files",
     "links",
     "readme",
+    "smus_linked_published_assets",
     "schema_registry_subjects",
     "soda_checks",
     "input_to_spark_jobs",
@@ -863,6 +878,7 @@ AIApplication.USER_DEF_RELATIONSHIP_FROM = RelationField("userDefRelationshipFro
 AIApplication.FILES = RelationField("files")
 AIApplication.LINKS = RelationField("links")
 AIApplication.README = RelationField("readme")
+AIApplication.SMUS_LINKED_PUBLISHED_ASSETS = RelationField("smusLinkedPublishedAssets")
 AIApplication.SCHEMA_REGISTRY_SUBJECTS = RelationField("schemaRegistrySubjects")
 AIApplication.SODA_CHECKS = RelationField("sodaChecks")
 AIApplication.INPUT_TO_SPARK_JOBS = RelationField("inputToSparkJobs")

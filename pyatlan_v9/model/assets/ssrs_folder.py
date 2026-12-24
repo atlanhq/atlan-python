@@ -52,6 +52,9 @@ from .partial_related import RelatedPartialField, RelatedPartialObject
 from .process_related import RelatedProcess
 from .referenceable_related import RelatedReferenceable
 from .resource_related import RelatedFile, RelatedLink, RelatedReadme
+from .sage_maker_unified_studio_related import (
+    RelatedSageMakerUnifiedStudioPublishedAsset,
+)
 from .schema_registry_related import RelatedSchemaRegistrySubject
 from .soda_related import RelatedSodaCheck
 from .spark_related import RelatedSparkJob
@@ -81,6 +84,8 @@ class SSRSFolder(Asset):
     SSRS_REPORT_NAME: ClassVar[Any] = None
     SSRS_DATA_SET_QUALIFIED_NAME: ClassVar[Any] = None
     SSRS_DATA_SET_NAME: ClassVar[Any] = None
+    SSRS_VISUALIZATION_QUALIFIED_NAME: ClassVar[Any] = None
+    SSRS_VISUALIZATION_NAME: ClassVar[Any] = None
     CATALOG_DATASET_GUID: ClassVar[Any] = None
     INPUT_TO_AIRFLOW_TASKS: ClassVar[Any] = None
     OUTPUT_FROM_AIRFLOW_TASKS: ClassVar[Any] = None
@@ -114,6 +119,7 @@ class SSRSFolder(Asset):
     SSRS_SUB_FOLDERS: ClassVar[Any] = None
     SSRS_PARENT_FOLDER: ClassVar[Any] = None
     SSRS_REPORTS: ClassVar[Any] = None
+    SMUS_LINKED_PUBLISHED_ASSETS: ClassVar[Any] = None
     SCHEMA_REGISTRY_SUBJECTS: ClassVar[Any] = None
     SODA_CHECKS: ClassVar[Any] = None
     INPUT_TO_SPARK_JOBS: ClassVar[Any] = None
@@ -153,10 +159,16 @@ class SSRSFolder(Asset):
     """Simple name of the Report asset that contains this asset."""
 
     ssrs_data_set_qualified_name: Union[str, None, UnsetType] = UNSET
-    """Unique name of the DataSet asset that contains this asset."""
+    """Unique name of the DataSet asset that contains this asset, or that this asset reads its data from."""
 
     ssrs_data_set_name: Union[str, None, UnsetType] = UNSET
-    """Simple name of the DataSet asset that contains this asset."""
+    """Simple name of the DataSet asset that contains this asset, or that this asset reads its data from."""
+
+    ssrs_visualization_qualified_name: Union[str, None, UnsetType] = UNSET
+    """Unique name of the Visualization asset that contains this asset."""
+
+    ssrs_visualization_name: Union[str, None, UnsetType] = UNSET
+    """Simple name of the Visualization asset that contains this asset."""
 
     catalog_dataset_guid: Union[str, None, UnsetType] = UNSET
     """Unique identifier of the dataset this asset belongs to."""
@@ -264,6 +276,11 @@ class SSRSFolder(Asset):
 
     ssrs_reports: Union[List[RelatedSSRSReport], None, UnsetType] = UNSET
     """Reports contained in the folder."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
@@ -487,10 +504,16 @@ class SSRSFolderAttributes(AssetAttributes):
     """Simple name of the Report asset that contains this asset."""
 
     ssrs_data_set_qualified_name: Union[str, None, UnsetType] = UNSET
-    """Unique name of the DataSet asset that contains this asset."""
+    """Unique name of the DataSet asset that contains this asset, or that this asset reads its data from."""
 
     ssrs_data_set_name: Union[str, None, UnsetType] = UNSET
-    """Simple name of the DataSet asset that contains this asset."""
+    """Simple name of the DataSet asset that contains this asset, or that this asset reads its data from."""
+
+    ssrs_visualization_qualified_name: Union[str, None, UnsetType] = UNSET
+    """Unique name of the Visualization asset that contains this asset."""
+
+    ssrs_visualization_name: Union[str, None, UnsetType] = UNSET
+    """Simple name of the Visualization asset that contains this asset."""
 
     catalog_dataset_guid: Union[str, None, UnsetType] = UNSET
     """Unique identifier of the dataset this asset belongs to."""
@@ -603,6 +626,11 @@ class SSRSFolderRelationshipAttributes(AssetRelationshipAttributes):
     ssrs_reports: Union[List[RelatedSSRSReport], None, UnsetType] = UNSET
     """Reports contained in the folder."""
 
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
+
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
     ] = UNSET
@@ -669,6 +697,7 @@ _SSRS_FOLDER_REL_FIELDS: List[str] = [
     "ssrs_sub_folders",
     "ssrs_parent_folder",
     "ssrs_reports",
+    "smus_linked_published_assets",
     "schema_registry_subjects",
     "soda_checks",
     "input_to_spark_jobs",
@@ -692,6 +721,8 @@ def _populate_ssrs_folder_attrs(attrs: SSRSFolderAttributes, obj: SSRSFolder) ->
     attrs.ssrs_report_name = obj.ssrs_report_name
     attrs.ssrs_data_set_qualified_name = obj.ssrs_data_set_qualified_name
     attrs.ssrs_data_set_name = obj.ssrs_data_set_name
+    attrs.ssrs_visualization_qualified_name = obj.ssrs_visualization_qualified_name
+    attrs.ssrs_visualization_name = obj.ssrs_visualization_name
     attrs.catalog_dataset_guid = obj.catalog_dataset_guid
 
 
@@ -713,6 +744,10 @@ def _extract_ssrs_folder_attrs(attrs: SSRSFolderAttributes) -> dict:
     result["ssrs_report_name"] = attrs.ssrs_report_name
     result["ssrs_data_set_qualified_name"] = attrs.ssrs_data_set_qualified_name
     result["ssrs_data_set_name"] = attrs.ssrs_data_set_name
+    result["ssrs_visualization_qualified_name"] = (
+        attrs.ssrs_visualization_qualified_name
+    )
+    result["ssrs_visualization_name"] = attrs.ssrs_visualization_name
     result["catalog_dataset_guid"] = attrs.catalog_dataset_guid
     return result
 
@@ -850,6 +885,12 @@ SSRSFolder.SSRS_DATA_SET_QUALIFIED_NAME = KeywordField(
     "ssrsDataSetQualifiedName", "ssrsDataSetQualifiedName"
 )
 SSRSFolder.SSRS_DATA_SET_NAME = KeywordField("ssrsDataSetName", "ssrsDataSetName")
+SSRSFolder.SSRS_VISUALIZATION_QUALIFIED_NAME = KeywordField(
+    "ssrsVisualizationQualifiedName", "ssrsVisualizationQualifiedName"
+)
+SSRSFolder.SSRS_VISUALIZATION_NAME = KeywordField(
+    "ssrsVisualizationName", "ssrsVisualizationName"
+)
 SSRSFolder.CATALOG_DATASET_GUID = KeywordField(
     "catalogDatasetGuid", "catalogDatasetGuid"
 )
@@ -887,6 +928,7 @@ SSRSFolder.README = RelationField("readme")
 SSRSFolder.SSRS_SUB_FOLDERS = RelationField("ssrsSubFolders")
 SSRSFolder.SSRS_PARENT_FOLDER = RelationField("ssrsParentFolder")
 SSRSFolder.SSRS_REPORTS = RelationField("ssrsReports")
+SSRSFolder.SMUS_LINKED_PUBLISHED_ASSETS = RelationField("smusLinkedPublishedAssets")
 SSRSFolder.SCHEMA_REGISTRY_SUBJECTS = RelationField("schemaRegistrySubjects")
 SSRSFolder.SODA_CHECKS = RelationField("sodaChecks")
 SSRSFolder.INPUT_TO_SPARK_JOBS = RelationField("inputToSparkJobs")

@@ -38,6 +38,7 @@ from .asset import (
     _extract_asset_attrs,
     _populate_asset_attrs,
 )
+from .catalog_related import RelatedCatalog
 from .context_related import RelatedContextRepository
 from .data_contract_related import RelatedDataContract
 from .data_mesh_related import RelatedDataProduct
@@ -118,6 +119,8 @@ class SageMakerUnifiedStudioPublishedAsset(Asset):
     SMUS_PROJECT: ClassVar[Any] = None
     SMUS_ASSET_SCHEMAS: ClassVar[Any] = None
     SMUS_SUBSCRIBED_ASSETS: ClassVar[Any] = None
+    SMUS_SOURCE_ASSETS: ClassVar[Any] = None
+    SMUS_LINKED_PUBLISHED_ASSETS: ClassVar[Any] = None
     SCHEMA_REGISTRY_SUBJECTS: ClassVar[Any] = None
     SODA_CHECKS: ClassVar[Any] = None
     INPUT_TO_SPARK_JOBS: ClassVar[Any] = None
@@ -272,6 +275,14 @@ class SageMakerUnifiedStudioPublishedAsset(Asset):
         List[RelatedSageMakerUnifiedStudioSubscribedAsset], None, UnsetType
     ] = UNSET
     """Subscribed assets associated with this published asset."""
+
+    smus_source_assets: Union[List[RelatedCatalog], None, UnsetType] = UNSET
+    """Source assets (such as Snowflake or Glue tables) that this published asset is built from."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
@@ -583,6 +594,14 @@ class SageMakerUnifiedStudioPublishedAssetRelationshipAttributes(
     ] = UNSET
     """Subscribed assets associated with this published asset."""
 
+    smus_source_assets: Union[List[RelatedCatalog], None, UnsetType] = UNSET
+    """Source assets (such as Snowflake or Glue tables) that this published asset is built from."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
+
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
     ] = UNSET
@@ -651,6 +670,8 @@ _SAGE_MAKER_UNIFIED_STUDIO_PUBLISHED_ASSET_REL_FIELDS: List[str] = [
     "smus_project",
     "smus_asset_schemas",
     "smus_subscribed_assets",
+    "smus_source_assets",
+    "smus_linked_published_assets",
     "schema_registry_subjects",
     "soda_checks",
     "input_to_spark_jobs",
@@ -955,6 +976,12 @@ SageMakerUnifiedStudioPublishedAsset.SMUS_ASSET_SCHEMAS = RelationField(
 )
 SageMakerUnifiedStudioPublishedAsset.SMUS_SUBSCRIBED_ASSETS = RelationField(
     "smusSubscribedAssets"
+)
+SageMakerUnifiedStudioPublishedAsset.SMUS_SOURCE_ASSETS = RelationField(
+    "smusSourceAssets"
+)
+SageMakerUnifiedStudioPublishedAsset.SMUS_LINKED_PUBLISHED_ASSETS = RelationField(
+    "smusLinkedPublishedAssets"
 )
 SageMakerUnifiedStudioPublishedAsset.SCHEMA_REGISTRY_SUBJECTS = RelationField(
     "schemaRegistrySubjects"

@@ -246,6 +246,20 @@ __all__ = [
     "RelatedCubeField",
     "RelatedCubeHierarchy",
     "RelatedMultiDimensionalDataset",
+    "CubeDev",
+    "CubeDevCube",
+    "CubeDevDimension",
+    "CubeDevEnvironment",
+    "CubeDevMeasure",
+    "CubeDevSegment",
+    "CubeDevView",
+    "RelatedCubeDev",
+    "RelatedCubeDevCube",
+    "RelatedCubeDevDimension",
+    "RelatedCubeDevEnvironment",
+    "RelatedCubeDevMeasure",
+    "RelatedCubeDevSegment",
+    "RelatedCubeDevView",
     "Custom",
     "CustomEntity",
     "RelatedCustom",
@@ -279,6 +293,8 @@ __all__ = [
     "DatabricksAIModelContext",
     "DatabricksAIModelVersion",
     "DatabricksDashboard",
+    "DatabricksDashboardDimension",
+    "DatabricksDashboardMeasure",
     "DatabricksExternalLocation",
     "DatabricksExternalLocationPath",
     "DatabricksGenieAgent",
@@ -291,6 +307,8 @@ __all__ = [
     "RelatedDatabricksAIModelContext",
     "RelatedDatabricksAIModelVersion",
     "RelatedDatabricksDashboard",
+    "RelatedDatabricksDashboardDimension",
+    "RelatedDatabricksDashboardMeasure",
     "RelatedDatabricksExternalLocation",
     "RelatedDatabricksExternalLocationPath",
     "RelatedDatabricksGenieAgent",
@@ -634,6 +652,8 @@ __all__ = [
     "RelatedPresetDashboard",
     "RelatedPresetDataset",
     "RelatedPresetWorkspace",
+    "PrivateLink",
+    "RelatedPrivateLink",
     "BIProcess",
     "ColumnProcess",
     "ConnectionProcess",
@@ -752,6 +772,8 @@ __all__ = [
     "RelatedSapErpCdsView",
     "RelatedSapErpColumn",
     "RelatedSapErpComponent",
+    "RelatedSapErpDataSource",
+    "RelatedSapErpDataSourceField",
     "RelatedSapErpFioriApp",
     "RelatedSapErpFunctionModule",
     "RelatedSapErpTable",
@@ -766,6 +788,8 @@ __all__ = [
     "SapErpCdsView",
     "SapErpColumn",
     "SapErpComponent",
+    "SapErpDataSource",
+    "SapErpDataSourceField",
     "SapErpFioriApp",
     "SapErpFunctionModule",
     "SapErpTable",
@@ -938,11 +962,15 @@ __all__ = [
     "RelatedSSRSField",
     "RelatedSSRSFolder",
     "RelatedSSRSReport",
+    "RelatedSSRSVisualization",
+    "RelatedSSRSVisualizationField",
     "SSRS",
     "SSRSDataSet",
     "SSRSField",
     "SSRSFolder",
     "SSRSReport",
+    "SSRSVisualization",
+    "SSRSVisualizationField",
     "RelatedStarburst",
     "RelatedStarburstDataset",
     "RelatedStarburstDatasetColumn",
@@ -1287,6 +1315,20 @@ from .cosmos_mongo_db_related import (
     RelatedCosmosMongoDBDatabase as RelatedCosmosMongoDBDatabase,
 )
 from .cube import Cube as Cube
+from .cube_dev import CubeDev as CubeDev
+from .cube_dev_cube import CubeDevCube as CubeDevCube
+from .cube_dev_dimension import CubeDevDimension as CubeDevDimension
+from .cube_dev_environment import CubeDevEnvironment as CubeDevEnvironment
+from .cube_dev_measure import CubeDevMeasure as CubeDevMeasure
+from .cube_dev_related import RelatedCubeDev as RelatedCubeDev
+from .cube_dev_related import RelatedCubeDevCube as RelatedCubeDevCube
+from .cube_dev_related import RelatedCubeDevDimension as RelatedCubeDevDimension
+from .cube_dev_related import RelatedCubeDevEnvironment as RelatedCubeDevEnvironment
+from .cube_dev_related import RelatedCubeDevMeasure as RelatedCubeDevMeasure
+from .cube_dev_related import RelatedCubeDevSegment as RelatedCubeDevSegment
+from .cube_dev_related import RelatedCubeDevView as RelatedCubeDevView
+from .cube_dev_segment import CubeDevSegment as CubeDevSegment
+from .cube_dev_view import CubeDevView as CubeDevView
 from .cube_dimension import CubeDimension as CubeDimension
 from .cube_field import CubeField as CubeField
 from .cube_hierarchy import CubeHierarchy as CubeHierarchy
@@ -1338,6 +1380,12 @@ from .databricks_ai_model_version import (
     DatabricksAIModelVersion as DatabricksAIModelVersion,
 )
 from .databricks_dashboard import DatabricksDashboard as DatabricksDashboard
+from .databricks_dashboard_dimension import (
+    DatabricksDashboardDimension as DatabricksDashboardDimension,
+)
+from .databricks_dashboard_measure import (
+    DatabricksDashboardMeasure as DatabricksDashboardMeasure,
+)
 from .databricks_external_location import (
     DatabricksExternalLocation as DatabricksExternalLocation,
 )
@@ -1355,6 +1403,12 @@ from .databricks_related import (
     RelatedDatabricksAIModelVersion as RelatedDatabricksAIModelVersion,
 )
 from .databricks_related import RelatedDatabricksDashboard as RelatedDatabricksDashboard
+from .databricks_related import (
+    RelatedDatabricksDashboardDimension as RelatedDatabricksDashboardDimension,
+)
+from .databricks_related import (
+    RelatedDatabricksDashboardMeasure as RelatedDatabricksDashboardMeasure,
+)
 from .databricks_related import (
     RelatedDatabricksExternalLocation as RelatedDatabricksExternalLocation,
 )
@@ -1786,6 +1840,8 @@ from .preset_related import RelatedPresetDashboard as RelatedPresetDashboard
 from .preset_related import RelatedPresetDataset as RelatedPresetDataset
 from .preset_related import RelatedPresetWorkspace as RelatedPresetWorkspace
 from .preset_workspace import PresetWorkspace as PresetWorkspace
+from .private_link import PrivateLink as PrivateLink
+from .private_link_related import RelatedPrivateLink as RelatedPrivateLink
 from .procedure import Procedure as Procedure
 from .process import Process as Process
 from .process_execution import ProcessExecution as ProcessExecution
@@ -1979,6 +2035,8 @@ from .sap_erp_abap_program import SapErpAbapProgram as SapErpAbapProgram
 from .sap_erp_cds_view import SapErpCdsView as SapErpCdsView
 from .sap_erp_column import SapErpColumn as SapErpColumn
 from .sap_erp_component import SapErpComponent as SapErpComponent
+from .sap_erp_data_source import SapErpDataSource as SapErpDataSource
+from .sap_erp_data_source_field import SapErpDataSourceField as SapErpDataSourceField
 from .sap_erp_fiori_app import SapErpFioriApp as SapErpFioriApp
 from .sap_erp_function_module import SapErpFunctionModule as SapErpFunctionModule
 from .sap_erp_table import SapErpTable as SapErpTable
@@ -1997,6 +2055,8 @@ from .sap_related import RelatedSapErpAbapProgram as RelatedSapErpAbapProgram
 from .sap_related import RelatedSapErpCdsView as RelatedSapErpCdsView
 from .sap_related import RelatedSapErpColumn as RelatedSapErpColumn
 from .sap_related import RelatedSapErpComponent as RelatedSapErpComponent
+from .sap_related import RelatedSapErpDataSource as RelatedSapErpDataSource
+from .sap_related import RelatedSapErpDataSourceField as RelatedSapErpDataSourceField
 from .sap_related import RelatedSapErpFioriApp as RelatedSapErpFioriApp
 from .sap_related import RelatedSapErpFunctionModule as RelatedSapErpFunctionModule
 from .sap_related import RelatedSapErpTable as RelatedSapErpTable
@@ -2197,7 +2257,11 @@ from .ssrs_related import RelatedSSRSDataSet as RelatedSSRSDataSet
 from .ssrs_related import RelatedSSRSField as RelatedSSRSField
 from .ssrs_related import RelatedSSRSFolder as RelatedSSRSFolder
 from .ssrs_related import RelatedSSRSReport as RelatedSSRSReport
+from .ssrs_related import RelatedSSRSVisualization as RelatedSSRSVisualization
+from .ssrs_related import RelatedSSRSVisualizationField as RelatedSSRSVisualizationField
 from .ssrs_report import SSRSReport as SSRSReport
+from .ssrs_visualization import SSRSVisualization as SSRSVisualization
+from .ssrs_visualization_field import SSRSVisualizationField as SSRSVisualizationField
 from .stakeholder import Stakeholder as Stakeholder
 from .starburst import Starburst as Starburst
 from .starburst_dataset import StarburstDataset as StarburstDataset

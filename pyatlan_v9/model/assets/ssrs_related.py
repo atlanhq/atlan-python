@@ -24,6 +24,8 @@ __all__ = [
     "RelatedSSRSReport",
     "RelatedSSRSDataSet",
     "RelatedSSRSField",
+    "RelatedSSRSVisualization",
+    "RelatedSSRSVisualizationField",
 ]
 
 
@@ -71,10 +73,16 @@ class RelatedSSRS(RelatedBI):
     """Simple name of the Report asset that contains this asset."""
 
     ssrs_data_set_qualified_name: Union[str, None, UnsetType] = UNSET
-    """Unique name of the DataSet asset that contains this asset."""
+    """Unique name of the DataSet asset that contains this asset, or that this asset reads its data from."""
 
     ssrs_data_set_name: Union[str, None, UnsetType] = UNSET
-    """Simple name of the DataSet asset that contains this asset."""
+    """Simple name of the DataSet asset that contains this asset, or that this asset reads its data from."""
+
+    ssrs_visualization_qualified_name: Union[str, None, UnsetType] = UNSET
+    """Unique name of the Visualization asset that contains this asset."""
+
+    ssrs_visualization_name: Union[str, None, UnsetType] = UNSET
+    """Simple name of the Visualization asset that contains this asset."""
 
     def __post_init__(self) -> None:
         RelatedReferenceable.__post_init__(self)
@@ -119,6 +127,18 @@ class RelatedSSRSReport(RelatedSSRS):
 
     ssrs_report_data_source_count: Union[int, None, UnsetType] = UNSET
     """Number of data sources in this report."""
+
+    ssrs_report_is_linked_report: Union[bool, None, UnsetType] = UNSET
+    """Whether this report is a linked report (an alias of a source report). Missing is treated as false."""
+
+    ssrs_report_linked_from_report_qualified_name: Union[str, None, UnsetType] = UNSET
+    """Unique name of the source (parent) report this linked report aliases."""
+
+    ssrs_report_linked_from_report_name: Union[str, None, UnsetType] = UNSET
+    """Simple name of the source (parent) report this linked report aliases."""
+
+    ssrs_report_layout_texts: Union[List[str], None, UnsetType] = UNSET
+    """Texts the report shows outside its visualizations, such as its title, each as static text or as the expression that produces it."""
 
     def __post_init__(self) -> None:
         RelatedReferenceable.__post_init__(self)
@@ -234,3 +254,47 @@ class RelatedSSRSField(RelatedSSRS):
         RelatedReferenceable.__post_init__(self)
         if self.type_name is UNSET:
             self.type_name = "SSRSField"
+
+
+class RelatedSSRSVisualization(RelatedSSRS):
+    """
+    Related entity reference for SSRSVisualization assets.
+
+    Extends RelatedSSRS with SSRSVisualization-specific attributes.
+    """
+
+    # type_name inherited from parent with default=UNSET
+    # __post_init__ sets it to "SSRSVisualization" so it serializes correctly
+
+    ssrs_visualization_page_name: Union[str, None, UnsetType] = UNSET
+    """Name of the page the visualization starts, which is the sheet name when the report is exported to Excel."""
+
+    ssrs_visualization_section_index: Union[int, None, UnsetType] = UNSET
+    """Position, starting from 1, of the report section that holds the visualization."""
+
+    def __post_init__(self) -> None:
+        RelatedReferenceable.__post_init__(self)
+        if self.type_name is UNSET:
+            self.type_name = "SSRSVisualization"
+
+
+class RelatedSSRSVisualizationField(RelatedSSRS):
+    """
+    Related entity reference for SSRSVisualizationField assets.
+
+    Extends RelatedSSRS with SSRSVisualizationField-specific attributes.
+    """
+
+    # type_name inherited from parent with default=UNSET
+    # __post_init__ sets it to "SSRSVisualizationField" so it serializes correctly
+
+    ssrs_visualization_field_expression: Union[str, None, UnsetType] = UNSET
+    """Expression that produces the value of the field, exactly as written in the report."""
+
+    ssrs_visualization_field_ordinal_position: Union[int, None, UnsetType] = UNSET
+    """Position, starting from 1, of the field within its visualization."""
+
+    def __post_init__(self) -> None:
+        RelatedReferenceable.__post_init__(self)
+        if self.type_name is UNSET:
+            self.type_name = "SSRSVisualizationField"

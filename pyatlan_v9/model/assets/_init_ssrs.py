@@ -18,8 +18,12 @@ from .ssrs_related import (
     RelatedSSRSField,
     RelatedSSRSFolder,
     RelatedSSRSReport,
+    RelatedSSRSVisualization,
+    RelatedSSRSVisualizationField,
 )
 from .ssrs_report import SSRSReport
+from .ssrs_visualization import SSRSVisualization
+from .ssrs_visualization_field import SSRSVisualizationField
 
 __all__ = [
     "RelatedSSRS",
@@ -27,9 +31,13 @@ __all__ = [
     "RelatedSSRSField",
     "RelatedSSRSFolder",
     "RelatedSSRSReport",
+    "RelatedSSRSVisualization",
+    "RelatedSSRSVisualizationField",
     "SSRS",
     "SSRSDataSet",
     "SSRSField",
     "SSRSFolder",
     "SSRSReport",
+    "SSRSVisualization",
+    "SSRSVisualizationField",
 ]

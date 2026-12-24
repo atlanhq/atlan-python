@@ -51,6 +51,9 @@ from .partial_related import RelatedPartialField, RelatedPartialObject
 from .process_related import RelatedProcess
 from .referenceable_related import RelatedReferenceable
 from .resource_related import RelatedFile, RelatedLink, RelatedReadme
+from .sage_maker_unified_studio_related import (
+    RelatedSageMakerUnifiedStudioPublishedAsset,
+)
 from .schema_registry_related import RelatedSchemaRegistrySubject
 from .sisense_related import (
     RelatedSisenseDashboard,
@@ -102,6 +105,7 @@ class SisenseFolder(Asset):
     FILES: ClassVar[Any] = None
     LINKS: ClassVar[Any] = None
     README: ClassVar[Any] = None
+    SMUS_LINKED_PUBLISHED_ASSETS: ClassVar[Any] = None
     SCHEMA_REGISTRY_SUBJECTS: ClassVar[Any] = None
     SISENSE_CHILD_FOLDERS: ClassVar[Any] = None
     SISENSE_PARENT_FOLDER: ClassVar[Any] = None
@@ -211,6 +215,11 @@ class SisenseFolder(Asset):
 
     readme: Union[RelatedReadme, None, UnsetType] = UNSET
     """README that is linked to this asset."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
@@ -471,6 +480,11 @@ class SisenseFolderRelationshipAttributes(AssetRelationshipAttributes):
     readme: Union[RelatedReadme, None, UnsetType] = UNSET
     """README that is linked to this asset."""
 
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
+
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
     ] = UNSET
@@ -548,6 +562,7 @@ _SISENSE_FOLDER_REL_FIELDS: List[str] = [
     "files",
     "links",
     "readme",
+    "smus_linked_published_assets",
     "schema_registry_subjects",
     "sisense_child_folders",
     "sisense_parent_folder",
@@ -735,6 +750,7 @@ SisenseFolder.USER_DEF_RELATIONSHIP_FROM = RelationField("userDefRelationshipFro
 SisenseFolder.FILES = RelationField("files")
 SisenseFolder.LINKS = RelationField("links")
 SisenseFolder.README = RelationField("readme")
+SisenseFolder.SMUS_LINKED_PUBLISHED_ASSETS = RelationField("smusLinkedPublishedAssets")
 SisenseFolder.SCHEMA_REGISTRY_SUBJECTS = RelationField("schemaRegistrySubjects")
 SisenseFolder.SISENSE_CHILD_FOLDERS = RelationField("sisenseChildFolders")
 SisenseFolder.SISENSE_PARENT_FOLDER = RelationField("sisenseParentFolder")

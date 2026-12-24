@@ -50,6 +50,9 @@ from .partial_related import RelatedPartialField, RelatedPartialObject
 from .process_related import RelatedProcess
 from .referenceable_related import RelatedReferenceable
 from .resource_related import RelatedFile, RelatedLink, RelatedReadme
+from .sage_maker_unified_studio_related import (
+    RelatedSageMakerUnifiedStudioPublishedAsset,
+)
 from .sap_related import (
     RelatedSapErpAbapProgram,
     RelatedSapErpCdsView,
@@ -121,6 +124,7 @@ class SapErpComponent(Asset):
     SAP_ERP_TABLES: ClassVar[Any] = None
     SAP_ERP_ABAP_PROGRAMS: ClassVar[Any] = None
     SAP_ERP_FIORI_APPS: ClassVar[Any] = None
+    SMUS_LINKED_PUBLISHED_ASSETS: ClassVar[Any] = None
     SCHEMA_REGISTRY_SUBJECTS: ClassVar[Any] = None
     SODA_CHECKS: ClassVar[Any] = None
     INPUT_TO_SPARK_JOBS: ClassVar[Any] = None
@@ -277,6 +281,11 @@ class SapErpComponent(Asset):
 
     sap_erp_fiori_apps: Union[List[RelatedSapErpFioriApp], None, UnsetType] = UNSET
     """SAP ERP Fiori Apps that belong to this SAP ERP Component."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
@@ -568,6 +577,11 @@ class SapErpComponentRelationshipAttributes(AssetRelationshipAttributes):
     sap_erp_fiori_apps: Union[List[RelatedSapErpFioriApp], None, UnsetType] = UNSET
     """SAP ERP Fiori Apps that belong to this SAP ERP Component."""
 
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
+
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
     ] = UNSET
@@ -642,6 +656,7 @@ _SAP_ERP_COMPONENT_REL_FIELDS: List[str] = [
     "sap_erp_tables",
     "sap_erp_abap_programs",
     "sap_erp_fiori_apps",
+    "smus_linked_published_assets",
     "schema_registry_subjects",
     "soda_checks",
     "input_to_spark_jobs",
@@ -854,6 +869,9 @@ SapErpComponent.SAP_ERP_FUNCTION_MODULES = RelationField("sapErpFunctionModules"
 SapErpComponent.SAP_ERP_TABLES = RelationField("sapErpTables")
 SapErpComponent.SAP_ERP_ABAP_PROGRAMS = RelationField("sapErpAbapPrograms")
 SapErpComponent.SAP_ERP_FIORI_APPS = RelationField("sapErpFioriApps")
+SapErpComponent.SMUS_LINKED_PUBLISHED_ASSETS = RelationField(
+    "smusLinkedPublishedAssets"
+)
 SapErpComponent.SCHEMA_REGISTRY_SUBJECTS = RelationField("schemaRegistrySubjects")
 SapErpComponent.SODA_CHECKS = RelationField("sodaChecks")
 SapErpComponent.INPUT_TO_SPARK_JOBS = RelationField("inputToSparkJobs")
