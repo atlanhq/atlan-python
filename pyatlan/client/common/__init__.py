@@ -164,6 +164,7 @@ from .typedef import (
     TypeDefFactory,
     TypeDefGet,
     TypeDefGetByName,
+    TypeDefGetHeaders,
     TypeDefPurge,
     TypeDefUpdate,
 )
@@ -302,6 +303,7 @@ __all__ = [
     "TypeDefFactory",
     "TypeDefGet",
     "TypeDefGetByName",
+    "TypeDefGetHeaders",
     "TypeDefPurge",
     "TypeDefUpdate",
     # User shared logic classes

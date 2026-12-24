@@ -12,6 +12,7 @@ from pyatlan.client.common import (
     TypeDefCreate,
     TypeDefGet,
     TypeDefGetByName,
+    TypeDefGetHeaders,
     TypeDefPurge,
     TypeDefUpdate,
 )
@@ -22,6 +23,7 @@ from pyatlan.model.typedef import (
     CustomMetadataDef,
     EnumDef,
     TypeDef,
+    TypeDefHeader,
     TypeDefResponse,
 )
 
@@ -72,6 +74,17 @@ class AsyncTypeDefClient:
         endpoint, query_params = TypeDefGet.prepare_request_by_category(type_category)
         raw_json = await self._client._call_api(endpoint, query_params)
         return TypeDefGet.process_response(raw_json)
+
+    async def get_headers(self) -> List[TypeDefHeader]:
+        """
+        Retrieves a list of the headers of all type definitions in Atlan (async version).
+
+        :returns: list of type definition headers in Atlan
+        :raises AtlanError: on any API communication issue
+        """
+        endpoint, query_params = TypeDefGetHeaders.prepare_request()
+        raw_json = await self._client._call_api(endpoint, query_params)
+        return TypeDefGetHeaders.process_response(raw_json)
 
     @validate_arguments
     async def get_by_name(self, name: str) -> TypeDef:
