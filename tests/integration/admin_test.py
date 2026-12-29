@@ -206,6 +206,19 @@ def test_user_get_all_pagination(client: AtlanClient):
     _assert_search_results(users, limit, TOTAL_ASSETS)
 
 
+def test_user_get_all_with_columns(client: AtlanClient):
+    users = client.user.get_all(limit=1, columns=["username", "email"])
+
+    for _ in range(2):
+        page = users.current_page()
+        assert page and len(page) == 1
+        assert page[0].username
+        assert page[0].email
+        assert page[0].roles is None
+        assert page[0].login_events is None
+        users.next_page()
+
+
 def test_user_get_by_usernames_pagination(client: AtlanClient):
     results = client.user.get_by_usernames(usernames=[FIXED_USER], limit=0)
     assert results is not None
