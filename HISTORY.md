@@ -1,3 +1,22 @@
+## 11.13.0 (December 29, 2026)
+
+Two additions to the public API ship here, so this is a minor release: `user.get` can ask for only the columns it needs, and `typedef.get_headers()` lists every type definition without downloading them all. Three fixes ride along: the 401 token refresh can no longer loop, and two SDK fixes found while hardening the integration suite against the shared test tenant.
+
+### New Features
+
+- **Column selection on `user.get` and `user.get_all`**: both always asked for the same 17 columns. They now take `columns=...`, the way `group.get` and `group.get_all` already did; with no `columns` the request is unchanged, and that default list is the constant `DEFAULT_USER_COLUMNS`. On a tenant with about 27,000 users, six columns is about 5 MB instead of about 27 MB. Sync and async. (CONNECT-4948)
+- **`typedef.get_headers()`**: returns a `TypeDefHeader` (`name`, `guid`, `category`, `service_type`) for every type definition, from the headers endpoint the SDK previously exposed only as the constant `GET_ALL_TYPE_DEF_HEADERS`. On a dev tenant that is 0.19 MB in 0.5 s, where `typedef.get(ENTITY)` was 687 MB in 35 s. A reply that does not parse raises `JSON_ERROR`, as `typedef.get_by_name` does. Sync and async. (CONNECT-4948)
+
+### Bug Fixes
+
+- **The 401 token refresh runs at most once per request, and never inside a refresh**: a client with a user to impersonate (`_user_id`) signs in again after a 401 and retries the request once. After the new sign-in it checked the new token with a typedefs read; that read answered 200 and cleared the retry guard, so an endpoint that kept answering 401 while typedefs answered 200 signed in again on every retry (486 token exchanges and 1,942 requests in 16 s in one probe). The sign-in itself also went through `_call_api`, so a 401 from Keycloak started a second refresh inside the first, ending in a `RecursionError`. The guard is now set once before the refresh starts and cleared in a `finally` when the retried request ends, in the sync and the async client, so nothing inside that span can start another refresh and the next request can always refresh again. Two cases that could pass before now raise `AuthenticationError`, because there is one refresh per request: a service that still refuses the new token after the typedefs check accepted it, and a sign-in that answers 401 once. (CONNECT-4948)
+- **A role filter that matches nothing no longer raises**: Heracles answers a by-id role lookup with `records: null` rather than an empty list, and `RoleResponse.records` required a list, so `client.role.get(post_filter=...)` for an unknown id failed with a pydantic `ValidationError`. That also reached `RoleCache.validate_idstrs` (the cache-miss lookup added in 11.11.2), so `Connection.creator()` with an unknown admin role raised the `ValidationError` instead of the intended `ValueError`. `records` is now optional and both role caches treat `null` as empty. Role, current-user and contract-init responses with an empty body now raise `ApiError` `ATLAN-PYTHON-500-009` instead of a `TypeError`.
+- **Type definition changes wait out the registry lock**: Atlas serialises every type definition change behind one lock and answers HTTP 500 `ATLAS-423-00-001` while another change holds it, often for longer than the transport retries cover. `typedef.create`, `typedef.update` and `typedef.purge` now retry that one error with capped waits of 2, 4, 8, 16 and 30 seconds, sync and async, and raise it unchanged once those are spent.
+
+### Testing
+
+- The integration suite is hardened against a busy shared tenant: mutation responses no longer echo collection attributes, so lineage, persona, purpose, Kafka and Event Hub tests read the asset back before asserting; the batch case-insensitivity sub-tests use a name that really differs in case; admin tests assert on the change they cause rather than an absolute group count; audit, OAuth pagination and persona policy tests poll for index consistency; and the integration clients use a longer, capped-backoff retry instead of mutating the shared `DEFAULT_RETRY`.
+
 ## 11.12.0 (December 24, 2026)
 
 Three changes ship here, so this is a minor release: two new SSRS asset types with creators, plus a Power BI endorsement fix and an authlib security bump.
