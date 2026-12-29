@@ -14,6 +14,7 @@ from pyatlan.client.common import (
     TypeDefGetHeaders,
     TypeDefPurge,
     TypeDefUpdate,
+    call_with_typedef_lock_retry,
 )
 from pyatlan.errors import ErrorCode
 from pyatlan.model.enums import AtlanTypeCategory
@@ -116,8 +117,10 @@ class TypeDefClient:
         :raises AtlanError: on any API communication issue
         """
         endpoint, request_obj = TypeDefCreate.prepare_request(typedef)
-        raw_json = self._client._call_api(
-            endpoint, request_obj=request_obj, exclude_unset=True
+        raw_json = call_with_typedef_lock_retry(
+            lambda: self._client._call_api(
+                endpoint, request_obj=request_obj, exclude_unset=True
+            )
         )
         self._refresh_caches(typedef)
         return TypeDefCreate.process_response(raw_json)
@@ -137,8 +140,10 @@ class TypeDefClient:
         :raises AtlanError: on any API communication issue
         """
         endpoint, request_obj = TypeDefUpdate.prepare_request(typedef)
-        raw_json = self._client._call_api(
-            endpoint, request_obj=request_obj, exclude_unset=True
+        raw_json = call_with_typedef_lock_retry(
+            lambda: self._client._call_api(
+                endpoint, request_obj=request_obj, exclude_unset=True
+            )
         )
         self._refresh_caches(typedef)
         return TypeDefUpdate.process_response(raw_json)
@@ -159,5 +164,7 @@ class TypeDefClient:
         endpoint, request_obj = TypeDefPurge.prepare_request(
             name, typedef_type, self._client
         )
-        self._client._call_api(endpoint, request_obj)
+        call_with_typedef_lock_retry(
+            lambda: self._client._call_api(endpoint, request_obj)
+        )
         TypeDefPurge.refresh_caches(typedef_type, self._client)

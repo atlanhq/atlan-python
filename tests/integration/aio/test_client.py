@@ -1,3 +1,4 @@
+import asyncio
 import time
 from dataclasses import dataclass
 from typing import AsyncGenerator, List, Optional
@@ -282,6 +283,18 @@ async def audit_glossary(
     )
 
 
+async def _audit_search_when_indexed(client, request, min_count, timeout=90):
+    # Audit entries reach the search index asynchronously; poll until at
+    # least min_count of them are visible (or the timeout passes, in which
+    # case the caller's assertion reports what was found).
+    deadline = time.time() + timeout
+    while True:
+        results = await client.audit.search(criteria=request, bulk=False)
+        if results.total_count >= min_count or time.time() > deadline:
+            return results
+        await asyncio.sleep(5)
+
+
 @pytest_asyncio.fixture(scope="module")
 async def generate_audit_entries(
     client: AsyncAtlanClient, audit_glossary: AtlasGlossary
@@ -297,7 +310,7 @@ async def generate_audit_entries(
         time.sleep(1)
 
     request = AuditSearchRequest.by_guid(guid=audit_glossary.guid, size=log_count)
-    response = await client.audit.search(request)
+    response = await _audit_search_when_indexed(client, request, log_count)
     assert response.total_count >= log_count, (
         f"audit search failed, expected at least {log_count} log_count but got {response.total_count}."
     )
@@ -1155,7 +1168,7 @@ async def test_audit_search_pagination(
         size=size,
     )
     request = AuditSearchRequest(dsl=dsl)
-    results = await client.audit.search(criteria=request, bulk=False)
+    results = await _audit_search_when_indexed(client, request, size + 1)
     TOTAL_AUDIT_ENTRIES = results.total_count
     expected_sorts = [SortItem(field="entityId", order=SortOrder.ASCENDING)]
     await _assert_audit_search_results(

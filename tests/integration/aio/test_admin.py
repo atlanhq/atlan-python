@@ -23,6 +23,7 @@ GROUP_NAME = f"{MODULE_NAME}"
 EMAIL_DOMAIN = "@atlan.com"
 
 _default_group_count: int = 0
+_fixed_user_group_count: int = 0
 
 
 async def create_group_async(
@@ -47,6 +48,10 @@ async def group(client: AsyncAtlanClient) -> AsyncGenerator[CreateGroupResponse,
     to_create = AtlanGroup.create(GROUP_NAME)
     fixed_user = await client.user.get_by_username(FIXED_USER)
     assert fixed_user
+    global _fixed_user_group_count
+    # Groups the fixed user already belongs to on this tenant (default groups
+    # plus any created by hand); the tests only assert on the delta we cause.
+    _fixed_user_group_count = fixed_user.group_count or 0
     g = await client.group.create(group=to_create, user_ids=[str(fixed_user.id)])
     yield g
     await delete_group_async(client, g.group)
@@ -277,7 +282,7 @@ async def test_retrieve_existing_user(
     user1 = await client.user.get_by_username(FIXED_USER)
     assert user1
     assert user1.id
-    assert user1.group_count == 1 + _default_group_count
+    assert user1.group_count == 1 + _fixed_user_group_count
     response = await client.user.get_by_usernames(usernames=[FIXED_USER])
     assert response
     assert response.records is not None
@@ -369,11 +374,11 @@ async def test_final_user_state(
     assert fixed_user
     assert fixed_user.id
     response = await client.user.get_groups(fixed_user.id)
-    assert (
-        response.records is None
-        or len(response.records) == 0
-        or len(response.records) == _default_group_count
-    )
+    # The user was removed from our group; whatever other groups the
+    # tenant has assigned to them must be unchanged.
+    remaining = response.records or []
+    assert group.group not in {g.id for g in remaining}
+    assert len(remaining) == _fixed_user_group_count
 
 
 @pytest.mark.order(after="test_final_user_state")

@@ -1092,6 +1092,13 @@ class ErrorCode(Enum):
         "Verify the persona exists and the Atlan search service is accessible.",
         ApiError,
     )
+    EMPTY_RESPONSE = (
+        500,
+        "ATLAN-PYTHON-500-009",
+        "Atlan returned an empty response for {0}.",
+        "Retry the request. If the problem persists, check the health of the Atlan tenant or raise a support ticket.",
+        ApiError,
+    )
 
     def __init__(
         self,

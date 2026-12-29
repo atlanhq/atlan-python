@@ -283,6 +283,14 @@ def column6(
     delete_asset(client, guid=c.guid, asset_type=Column)
 
 
+def _fetch_with_relationships(client: AtlanClient, created):
+    # The mutation response no longer echoes relationship attributes
+    # (inputs/outputs), so read the process back with its relationships.
+    return client.asset.get_by_guid(
+        created.guid, asset_type=type(created), ignore_relationships=False
+    )
+
+
 @pytest.fixture(scope="module")
 def lineage_start(
     client: AtlanClient,
@@ -302,7 +310,9 @@ def lineage_start(
         outputs=[MaterialisedView.ref_by_guid(mview.guid)],
     )
     response = client.asset.save(to_create)
-    ls = response.assets_created(asset_type=Process)[0]
+    ls = _fetch_with_relationships(
+        client, response.assets_created(asset_type=Process)[0]
+    )
     yield ls
     delete_asset(client, guid=ls.guid, asset_type=Process)
 
@@ -326,7 +336,9 @@ def cp_lineage_start(
     )
     try:
         response = client.asset.save(to_create)
-        cp_ls = response.assets_created(asset_type=ColumnProcess)[0]
+        cp_ls = _fetch_with_relationships(
+            client, response.assets_created(asset_type=ColumnProcess)[0]
+        )
         assert len(response.assets_updated(asset_type=Process)) == 1
         assert response.assets_updated(asset_type=Process)[0].guid == lineage_start.guid
         yield cp_ls
@@ -353,7 +365,9 @@ def lineage_end(
         outputs=[View.ref_by_guid(view.guid)],
     )
     response = client.asset.save(to_create)
-    ls = response.assets_created(asset_type=Process)[0]
+    ls = _fetch_with_relationships(
+        client, response.assets_created(asset_type=Process)[0]
+    )
     yield ls
     delete_asset(client, guid=ls.guid, asset_type=Process)
 
@@ -377,7 +391,9 @@ def cp_lineage_end(
     )
     try:
         response = client.asset.save(to_create)
-        cp_le = response.assets_created(asset_type=ColumnProcess)[0]
+        cp_le = _fetch_with_relationships(
+            client, response.assets_created(asset_type=ColumnProcess)[0]
+        )
         assert len(response.assets_updated(asset_type=Process)) == 1
         assert response.assets_updated(asset_type=Process)[0].guid == lineage_end.guid
         yield cp_le
@@ -834,7 +850,7 @@ def bi_lineage(
     response = client.asset.save(to_create)
     created = response.assets_created(asset_type=BIProcess)
     assert len(created) == 1
-    bp = created[0]
+    bp = _fetch_with_relationships(client, created[0])
     yield bp
     delete_asset(client, guid=bp.guid, asset_type=BIProcess)
 
@@ -857,7 +873,7 @@ def bi_lineage_hashed(
     response = client.asset.save(to_create)
     created = response.assets_created(asset_type=BIProcess)
     assert len(created) == 1
-    bp = created[0]
+    bp = _fetch_with_relationships(client, created[0])
     yield bp
     delete_asset(client, guid=bp.guid, asset_type=BIProcess)
 

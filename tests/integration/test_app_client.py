@@ -110,7 +110,8 @@ def test_describe(client: AtlanClient):
 def test_get_input_contract(client: AtlanClient):
     contract = client.app.get_input_contract(APP_ID, entrypoint=ENTRYPOINT)
     assert isinstance(contract, AppInputContract)
-    assert contract.title == "AppInputContract"
+    # Apps may publish a specialised contract (e.g. CrawlerAppInputContract).
+    assert contract.title and contract.title.endswith("AppInputContract")
     names = contract.field_names()
     assert "connection" in names
     assert contract.credential_field() is not None

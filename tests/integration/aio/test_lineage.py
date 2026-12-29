@@ -274,6 +274,14 @@ async def column6(
     await delete_asset_async(client, guid=c.guid, asset_type=Column)
 
 
+async def _fetch_with_relationships(client: AsyncAtlanClient, created):
+    # The mutation response no longer echoes relationship attributes
+    # (inputs/outputs), so read the process back with its relationships.
+    return await client.asset.get_by_guid(
+        created.guid, asset_type=type(created), ignore_relationships=False
+    )
+
+
 @pytest_asyncio.fixture(scope="module")
 async def lineage_start(
     client: AsyncAtlanClient,
@@ -290,7 +298,9 @@ async def lineage_start(
         outputs=[MaterialisedView.ref_by_guid(mview.guid)],
     )
     response = await client.asset.save(to_create)
-    lineage = response.assets_created(asset_type=Process)[0]
+    lineage = await _fetch_with_relationships(
+        client, response.assets_created(asset_type=Process)[0]
+    )
     yield lineage
     await delete_asset_async(client, guid=lineage.guid, asset_type=Process)
 
@@ -314,7 +324,9 @@ async def cp_lineage_start(
     )
     try:
         response = await client.asset.save(to_create)
-        cp_ls = response.assets_created(asset_type=ColumnProcess)[0]
+        cp_ls = await _fetch_with_relationships(
+            client, response.assets_created(asset_type=ColumnProcess)[0]
+        )
         assert len(response.assets_updated(asset_type=Process)) == 1
 
         yield cp_ls
@@ -338,7 +350,9 @@ async def lineage_end(
         outputs=[View.ref_by_guid(view.guid)],
     )
     response = await client.asset.save(to_create)
-    lineage = response.assets_created(asset_type=Process)[0]
+    lineage = await _fetch_with_relationships(
+        client, response.assets_created(asset_type=Process)[0]
+    )
     yield lineage
     await delete_asset_async(client, guid=lineage.guid, asset_type=Process)
 
@@ -362,7 +376,9 @@ async def cp_lineage_end(
     )
     try:
         response = await client.asset.save(to_create)
-        cp_le = response.assets_created(asset_type=ColumnProcess)[0]
+        cp_le = await _fetch_with_relationships(
+            client, response.assets_created(asset_type=ColumnProcess)[0]
+        )
         assert len(response.assets_updated(asset_type=Process)) == 1
         assert response.assets_updated(asset_type=Process)[0].guid == lineage_end.guid
         yield cp_le

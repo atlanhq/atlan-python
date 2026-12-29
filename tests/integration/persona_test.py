@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2022 Atlan Pte. Ltd.
+import time
 from typing import Generator, Optional
 
 import pytest
@@ -115,8 +116,12 @@ def test_update_persona(
     assert updated[0]
     assert updated[0].guid == persona.guid
     assert updated[0].description == "Now with a description!"
-    assert updated[0].deny_asset_tabs
-    assert len(updated[0].deny_asset_tabs) == 3
+    # The mutation response no longer echoes collection attributes; read them back.
+    fetched = client.asset.get_by_guid(
+        persona.guid, asset_type=Persona, ignore_relationships=True
+    )
+    assert fetched.deny_asset_tabs
+    assert len(fetched.deny_asset_tabs) == 3
 
 
 @pytest.mark.order(after="test_update_persona")
@@ -262,7 +267,13 @@ def test_update_policy(
         .include_on_relations(AccessControl.IS_ACCESS_CONTROL_ENABLED)
         .include_on_relations(AccessControl.NAME)
     ).to_request()
-    to_update = client.asset.search(request)
+    # The policy was created moments ago; give the search index time to catch up.
+    deadline = time.time() + 60
+    while True:
+        to_update = client.asset.search(request)
+        if to_update.count or time.time() > deadline:
+            break
+        time.sleep(5)
 
     assert to_update.count == 1
     policy = to_update.current_page()[0]

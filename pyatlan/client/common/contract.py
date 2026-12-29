@@ -31,4 +31,6 @@ class ContractInit:
         :param response: raw response from the API
         :returns: YAML for the initial contract spec, or None if not found
         """
+        if not response:
+            return None
         return response.get("contract")

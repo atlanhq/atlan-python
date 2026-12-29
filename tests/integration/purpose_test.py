@@ -163,8 +163,12 @@ def test_update_purpose(
     assert updated[0]
     assert updated[0].guid == purpose.guid
     assert updated[0].description == "Now with a description!"
-    assert updated[0].deny_asset_tabs
-    assert len(updated[0].deny_asset_tabs) == 3
+    # The mutation response no longer echoes collection attributes; read them back.
+    fetched = client.asset.get_by_guid(
+        purpose.guid, asset_type=Purpose, ignore_relationships=True
+    )
+    assert fetched.deny_asset_tabs
+    assert len(fetched.deny_asset_tabs) == 3
 
 
 @pytest.mark.order(after="test_update_purpose")
