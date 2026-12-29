@@ -573,14 +573,6 @@ class AsyncAtlanClient(AtlanClient):
         if isinstance(response, str) and download_file_path:
             return response
 
-        # Reset 401 retry flag if response is not 401 (matching sync logic)
-        if (
-            self._401_has_retried.get()
-            and response.status_code
-            != ErrorCode.AUTHENTICATION_PASSTHROUGH.http_error_code
-        ):
-            self._401_has_retried.set(False)
-
         if response.status_code == api.expected_status:
             return await self._process_successful_response(response, api, text_response)
         elif response.status_code == HTTPStatus.SERVICE_UNAVAILABLE:
@@ -765,6 +757,9 @@ class AsyncAtlanClient(AtlanClient):
                 and response.status_code
                 == ErrorCode.AUTHENTICATION_PASSTHROUGH.http_error_code
             ):
+                # Stays set until the retried request ends, so that neither the
+                # refresh nor the retry can start another refresh on a 401
+                self._401_has_retried.set(True)
                 try:
                     LOGGER.debug("Starting async 401 automatic token refresh.")
                     return await self._handle_401_token_refresh(
@@ -781,6 +776,8 @@ class AsyncAtlanClient(AtlanClient):
                         e,
                     )
                     raise
+                finally:
+                    self._401_has_retried.set(False)
 
             if error_code and error_message:
                 error = ERROR_CODE_FOR_HTTP_STATUS.get(
@@ -823,7 +820,6 @@ class AsyncAtlanClient(AtlanClient):
             await self._async_oauth_token_manager.invalidate_token()
             token = await self._async_oauth_token_manager.get_token()
             params["headers"]["authorization"] = f"Bearer {token}"
-            self._401_has_retried.set(True)
             LOGGER.debug("Successfully refreshed OAuth token after 401.")
             return await self._call_api_internal(
                 api,
@@ -846,7 +842,6 @@ class AsyncAtlanClient(AtlanClient):
             raise
 
         self.api_key = new_token
-        self._401_has_retried.set(True)
         params["headers"]["authorization"] = f"Bearer {self.api_key}"
         self._request_params["headers"]["authorization"] = f"Bearer {self.api_key}"
         LOGGER.debug("Successfully completed async 401 automatic token refresh.")
