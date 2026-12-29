@@ -1025,6 +1025,8 @@ __all__ = [
     "WorkflowRun",
     "RelatedWorkflowNotification",
     "WorkflowNotification",
+    "GeneralNotification",
+    "RelatedGeneralNotification",
 ]
 
 from .access_control import AccessControl as AccessControl
@@ -1560,6 +1562,10 @@ from .gcs_object import GCSObject as GCSObject
 from .gcs_related import RelatedGCS as RelatedGCS
 from .gcs_related import RelatedGCSBucket as RelatedGCSBucket
 from .gcs_related import RelatedGCSObject as RelatedGCSObject
+from .general_notification import GeneralNotification as GeneralNotification
+from .general_notification_related import (
+    RelatedGeneralNotification as RelatedGeneralNotification,
+)
 from .glue_related import RelatedGlueTag as RelatedGlueTag
 from .glue_tag import GlueTag as GlueTag
 from .google import Google as Google

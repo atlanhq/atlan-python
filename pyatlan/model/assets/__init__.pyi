@@ -21,6 +21,7 @@ __all__ = [
     "ColumnProcess",
     "Persona",
     "WorkflowNotification",
+    "GeneralNotification",
     "App",
     "Airflow",
     "ADF",
@@ -691,6 +692,7 @@ from .core.function import Function
 from .core.g_c_p_dataplex import GCPDataplex
 from .core.g_c_p_dataplex_aspect_type import GCPDataplexAspectType
 from .core.g_c_s import GCS
+from .core.general_notification import GeneralNotification
 from .core.google import Google
 from .core.indistinct_asset import IndistinctAsset
 from .core.knowledge import Knowledge

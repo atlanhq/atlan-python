@@ -3419,6 +3419,17 @@ class NotificationSurface(str, Enum):
     TEAMS = "TEAMS"
 
 
+class NotificationKind(str, Enum):
+    ACTION_REQUIRED = "ACTION_REQUIRED"
+    INFORMATION = "INFORMATION"
+
+
+class NotificationSeverity(str, Enum):
+    CRITICAL = "CRITICAL"
+    WARNING = "WARNING"
+    INFO = "INFO"
+
+
 class WorkflowNotificationAction(str, Enum):
     EDIT_CREDENTIALS = "EDIT_CREDENTIALS"
     RECHECK_NOW = "RECHECK_NOW"

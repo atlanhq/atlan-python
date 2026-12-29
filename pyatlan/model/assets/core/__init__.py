@@ -118,6 +118,7 @@ from .function import Function
 from .g_c_p_dataplex import GCPDataplex
 from .g_c_p_dataplex_aspect_type import GCPDataplexAspectType
 from .g_c_s import GCS
+from .general_notification import GeneralNotification
 from .google import Google
 from .indistinct_asset import IndistinctAsset  # noqa: F401
 from .knowledge import Knowledge
@@ -240,6 +241,7 @@ DbtProcess.Attributes.update_forward_refs(**localns)
 ColumnProcess.Attributes.update_forward_refs(**localns)
 Persona.Attributes.update_forward_refs(**localns)
 WorkflowNotification.Attributes.update_forward_refs(**localns)
+GeneralNotification.Attributes.update_forward_refs(**localns)
 App.Attributes.update_forward_refs(**localns)
 Airflow.Attributes.update_forward_refs(**localns)
 ADF.Attributes.update_forward_refs(**localns)

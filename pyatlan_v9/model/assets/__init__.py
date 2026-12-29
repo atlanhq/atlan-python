@@ -1185,6 +1185,10 @@ __PYATLAN_V9_ASSETS__ = {
         "RelatedWorkflowNotification",
         "WorkflowNotification",
     ],
+    "_init_general_notification": [
+        "GeneralNotification",
+        "RelatedGeneralNotification",
+    ],
 }
 
 __getattr__, __dir__, __all__ = lazy.attach(

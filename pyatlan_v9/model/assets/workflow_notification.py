@@ -72,6 +72,12 @@ class WorkflowNotification(Asset):
     NOTIFICATION_RECIPIENT_USERS: ClassVar[Any] = None
     NOTIFICATION_RECIPIENT_GROUPS: ClassVar[Any] = None
     NOTIFICATION_RECIPIENT_ROLES: ClassVar[Any] = None
+    NOTIFICATION_SOURCE: ClassVar[Any] = None
+    NOTIFICATION_EVENT: ClassVar[Any] = None
+    NOTIFICATION_KIND: ClassVar[Any] = None
+    NOTIFICATION_SEVERITY: ClassVar[Any] = None
+    NOTIFICATION_CTA_URL: ClassVar[Any] = None
+    NOTIFICATION_CTA_LABEL: ClassVar[Any] = None
     NOTIFICATION_LAST_ACTED_BY: ClassVar[Any] = None
     NOTIFICATION_LAST_ACTED_AT: ClassVar[Any] = None
     NOTIFICATION_LAST_ACTED_REASON: ClassVar[Any] = None
@@ -127,6 +133,24 @@ class WorkflowNotification(Asset):
 
     notification_recipient_roles: Union[Set[str], None, UnsetType] = UNSET
     """Identifiers of the Atlan roles that need to see the notification. Resolved to individuals by the interface at read time rather than stored."""
+
+    notification_source: Union[str, None, UnsetType] = UNSET
+    """Service or app that raised this notification, for example workflow-health. Producers filter on it to find their own notifications."""
+
+    notification_event: Union[str, None, UnsetType] = UNSET
+    """What happened, within the source, for example credential-expiring. Free text, so a new event needs no typedef change."""
+
+    notification_kind: Union[str, None, UnsetType] = UNSET
+    """Whether the reader must act or the notification is for information only."""
+
+    notification_severity: Union[str, None, UnsetType] = UNSET
+    """How urgent the notification is."""
+
+    notification_cta_url: Union[str, None, UnsetType] = UNSET
+    """Link the call-to-action button opens, for example a settings page or a runbook."""
+
+    notification_cta_label: Union[str, None, UnsetType] = UNSET
+    """Text of the call-to-action button."""
 
     notification_last_acted_by: Union[str, None, UnsetType] = UNSET
     """Username of the person who last moved the state. Declared separately because the write is service-mediated, so the entity's own modifier records the service and not the person."""
@@ -381,6 +405,24 @@ class WorkflowNotificationAttributes(AssetAttributes):
     notification_recipient_roles: Union[Set[str], None, UnsetType] = UNSET
     """Identifiers of the Atlan roles that need to see the notification. Resolved to individuals by the interface at read time rather than stored."""
 
+    notification_source: Union[str, None, UnsetType] = UNSET
+    """Service or app that raised this notification, for example workflow-health. Producers filter on it to find their own notifications."""
+
+    notification_event: Union[str, None, UnsetType] = UNSET
+    """What happened, within the source, for example credential-expiring. Free text, so a new event needs no typedef change."""
+
+    notification_kind: Union[str, None, UnsetType] = UNSET
+    """Whether the reader must act or the notification is for information only."""
+
+    notification_severity: Union[str, None, UnsetType] = UNSET
+    """How urgent the notification is."""
+
+    notification_cta_url: Union[str, None, UnsetType] = UNSET
+    """Link the call-to-action button opens, for example a settings page or a runbook."""
+
+    notification_cta_label: Union[str, None, UnsetType] = UNSET
+    """Text of the call-to-action button."""
+
     notification_last_acted_by: Union[str, None, UnsetType] = UNSET
     """Username of the person who last moved the state. Declared separately because the write is service-mediated, so the entity's own modifier records the service and not the person."""
 
@@ -550,6 +592,12 @@ def _populate_workflow_notification_attrs(
     attrs.notification_recipient_users = obj.notification_recipient_users
     attrs.notification_recipient_groups = obj.notification_recipient_groups
     attrs.notification_recipient_roles = obj.notification_recipient_roles
+    attrs.notification_source = obj.notification_source
+    attrs.notification_event = obj.notification_event
+    attrs.notification_kind = obj.notification_kind
+    attrs.notification_severity = obj.notification_severity
+    attrs.notification_cta_url = obj.notification_cta_url
+    attrs.notification_cta_label = obj.notification_cta_label
     attrs.notification_last_acted_by = obj.notification_last_acted_by
     attrs.notification_last_acted_at = obj.notification_last_acted_at
     attrs.notification_last_acted_reason = obj.notification_last_acted_reason
@@ -576,6 +624,12 @@ def _extract_workflow_notification_attrs(attrs: WorkflowNotificationAttributes) 
     result["notification_recipient_users"] = attrs.notification_recipient_users
     result["notification_recipient_groups"] = attrs.notification_recipient_groups
     result["notification_recipient_roles"] = attrs.notification_recipient_roles
+    result["notification_source"] = attrs.notification_source
+    result["notification_event"] = attrs.notification_event
+    result["notification_kind"] = attrs.notification_kind
+    result["notification_severity"] = attrs.notification_severity
+    result["notification_cta_url"] = attrs.notification_cta_url
+    result["notification_cta_label"] = attrs.notification_cta_label
     result["notification_last_acted_by"] = attrs.notification_last_acted_by
     result["notification_last_acted_at"] = attrs.notification_last_acted_at
     result["notification_last_acted_reason"] = attrs.notification_last_acted_reason
@@ -743,6 +797,24 @@ WorkflowNotification.NOTIFICATION_RECIPIENT_ROLES = KeywordTextField(
     "notificationRecipientRoles",
     "notificationRecipientRoles",
     "notificationRecipientRoles.text",
+)
+WorkflowNotification.NOTIFICATION_SOURCE = KeywordTextField(
+    "notificationSource", "notificationSource", "notificationSource.text"
+)
+WorkflowNotification.NOTIFICATION_EVENT = KeywordTextField(
+    "notificationEvent", "notificationEvent", "notificationEvent.text"
+)
+WorkflowNotification.NOTIFICATION_KIND = KeywordField(
+    "notificationKind", "notificationKind"
+)
+WorkflowNotification.NOTIFICATION_SEVERITY = KeywordField(
+    "notificationSeverity", "notificationSeverity"
+)
+WorkflowNotification.NOTIFICATION_CTA_URL = KeywordField(
+    "notificationCtaUrl", "notificationCtaUrl"
+)
+WorkflowNotification.NOTIFICATION_CTA_LABEL = KeywordField(
+    "notificationCtaLabel", "notificationCtaLabel"
 )
 WorkflowNotification.NOTIFICATION_LAST_ACTED_BY = KeywordTextField(
     "notificationLastActedBy", "notificationLastActedBy", "notificationLastActedBy.text"

@@ -24,6 +24,7 @@ __PYATLAN_ASSETS__ = {
         "ColumnProcess",
         "Persona",
         "WorkflowNotification",
+        "GeneralNotification",
         "App",
         "Airflow",
         "ADF",
