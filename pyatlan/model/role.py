@@ -32,6 +32,8 @@ class RoleResponse(AtlanObject):
         None,
         description="Number of roles in the filtered response.\n",
     )
-    records: List["AtlanRole"] = Field(
-        description="Details of each role included in the response.\n"
+    records: Optional[List["AtlanRole"]] = Field(
+        default=None,
+        description="Details of each role included in the response. "
+        "The API returns null (not an empty list) when a filter matches no role.\n",
     )

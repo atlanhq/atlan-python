@@ -4,7 +4,14 @@
 from typing import Any, Dict, Optional
 
 from pyatlan.client.constants import GET_ROLES
+from pyatlan.errors import ErrorCode
 from pyatlan.model.role import RoleResponse
+
+
+def _to_role_response(raw_json: Any) -> RoleResponse:
+    if not isinstance(raw_json, dict):
+        raise ErrorCode.EMPTY_RESPONSE.exception_with_parameters("roles")
+    return RoleResponse(**raw_json)
 
 
 class RoleGet:
@@ -48,7 +55,7 @@ class RoleGet:
         :param raw_json: raw API response
         :returns: RoleResponse with role data
         """
-        return RoleResponse(**raw_json)
+        return _to_role_response(raw_json)
 
 
 class RoleGetAll:
@@ -71,4 +78,4 @@ class RoleGetAll:
         :param raw_json: raw API response
         :returns: RoleResponse with role data
         """
-        return RoleResponse(**raw_json)
+        return _to_role_response(raw_json)

@@ -75,7 +75,12 @@ def consumer_group(
         kafka_topic_qualified_names=[kafka_topic.qualified_name],
     )
     response = client.asset.save(to_create)
-    result = response.assets_created(asset_type=KafkaConsumerGroup)[0]
+    created = response.assets_created(asset_type=KafkaConsumerGroup)[0]
+    # The mutation response no longer echoes collection attributes
+    # (kafka_topic_qualified_names), so read the asset back.
+    result = client.asset.get_by_guid(
+        created.guid, asset_type=KafkaConsumerGroup, ignore_relationships=True
+    )
     yield result
     delete_asset(client, guid=result.guid, asset_type=KafkaConsumerGroup)
 

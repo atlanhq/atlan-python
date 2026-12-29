@@ -3,7 +3,10 @@
 
 from __future__ import annotations
 
-from typing import Dict, List, Union
+import asyncio
+import logging
+import time
+from typing import Awaitable, Callable, Dict, List, Sequence, TypeVar, Union
 
 from pydantic.v1 import ValidationError
 
@@ -15,7 +18,7 @@ from pyatlan.client.constants import (
     GET_TYPE_DEF_BY_NAME,
     UPDATE_TYPE_DEFS,
 )
-from pyatlan.errors import ErrorCode
+from pyatlan.errors import AtlanError, ErrorCode
 from pyatlan.model.enums import AtlanTypeCategory
 from pyatlan.model.typedef import (
     AtlanTagDef,
@@ -28,6 +31,89 @@ from pyatlan.model.typedef import (
     TypeDefHeader,
     TypeDefResponse,
 )
+
+LOGGER = logging.getLogger(__name__)
+
+T = TypeVar("T")
+
+#: Atlas serialises every type-definition change behind one registry lock and
+#: answers HTTP 500 with this code while another change holds it.
+TYPEDEF_LOCK_ERROR_CODE = "ATLAS-423-00-001"
+
+#: Seconds to wait before each further attempt once the registry is locked.
+#: The HTTP layer already retries 5xx for ~30 s; this covers the longer
+#: contention seen when many clients create tags or custom metadata at once.
+TYPEDEF_LOCK_RETRY_WAITS: Sequence[float] = (2, 4, 8, 16, 30)
+
+
+def is_typedef_lock_error(err: BaseException) -> bool:
+    """
+    Whether an error is Atlas refusing a type-definition change because the
+    type registry is locked by another change in progress.
+
+    :param err: the error to inspect
+    :returns: True if the type registry was locked
+    """
+    return isinstance(err, AtlanError) and TYPEDEF_LOCK_ERROR_CODE in str(err)
+
+
+def call_with_typedef_lock_retry(
+    call: Callable[[], T], waits: Sequence[float] = TYPEDEF_LOCK_RETRY_WAITS
+) -> T:
+    """
+    Run a type-definition API call, retrying while the type registry is locked.
+
+    :param call: zero-argument callable performing the API call
+    :param waits: seconds to sleep before each further attempt
+    :returns: the result of the call
+    :raises AtlanError: the last error if the lock never cleared, or
+    immediately for any other error
+    """
+    for attempt, wait in enumerate(waits, start=1):
+        try:
+            return call()
+        except AtlanError as err:
+            if not is_typedef_lock_error(err):
+                raise
+            LOGGER.warning(
+                "Type registry is locked (%s); retrying in %ss (attempt %s of %s).",
+                TYPEDEF_LOCK_ERROR_CODE,
+                wait,
+                attempt,
+                len(waits) + 1,
+            )
+            time.sleep(wait)
+    return call()
+
+
+async def call_with_typedef_lock_retry_async(
+    call: Callable[[], Awaitable[T]],
+    waits: Sequence[float] = TYPEDEF_LOCK_RETRY_WAITS,
+) -> T:
+    """
+    Async variant of :func:`call_with_typedef_lock_retry`.
+
+    :param call: zero-argument callable returning an awaitable API call
+    :param waits: seconds to sleep before each further attempt
+    :returns: the result of the call
+    :raises AtlanError: the last error if the lock never cleared, or
+    immediately for any other error
+    """
+    for attempt, wait in enumerate(waits, start=1):
+        try:
+            return await call()
+        except AtlanError as err:
+            if not is_typedef_lock_error(err):
+                raise
+            LOGGER.warning(
+                "Type registry is locked (%s); retrying in %ss (attempt %s of %s).",
+                TYPEDEF_LOCK_ERROR_CODE,
+                wait,
+                attempt,
+                len(waits) + 1,
+            )
+            await asyncio.sleep(wait)
+    return await call()
 
 
 def _build_typedef_request(typedef: TypeDef) -> TypeDefResponse:

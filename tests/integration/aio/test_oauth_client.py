@@ -200,11 +200,14 @@ async def test_oauth_client_get_with_pagination(
         total_iterated += 1
         if oauth_client.client_id in created_client_ids:
             found_client_ids.add(oauth_client.client_id)
+        if found_client_ids == created_client_ids:
+            break
 
-    # Verify we iterated through all records
-    assert total_iterated == initial_total, (
-        f"Expected to iterate through {initial_total} records, "
-        f"but only iterated through {total_iterated}"
+    # Other test jobs create and delete OAuth clients on the same tenant while
+    # we page, so the total can move; only require that paging happened.
+    assert total_iterated >= PAGINATION_CLIENT_COUNT, (
+        f"Expected to page through at least {PAGINATION_CLIENT_COUNT} of "
+        f"{initial_total} records, but only iterated through {total_iterated}"
     )
 
     # Verify we found all our created clients

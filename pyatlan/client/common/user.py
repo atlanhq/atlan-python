@@ -15,6 +15,7 @@ from pyatlan.client.constants import (
     GET_USERS,
     UPDATE_USER,
 )
+from pyatlan.errors import ErrorCode
 from pyatlan.model.group import GroupRequest
 from pyatlan.model.user import (
     AddToGroupsRequest,
@@ -133,7 +134,10 @@ class UserGetCurrent:
 
         :param raw_json: raw response from the API
         :returns: UserMinimalResponse object
+        :raises ApiError: if the API returned an empty body
         """
+        if not isinstance(raw_json, dict):
+            raise ErrorCode.EMPTY_RESPONSE.exception_with_parameters("the current user")
         return UserMinimalResponse(**raw_json)
 
 

@@ -159,6 +159,14 @@ def batch_table_update(
     yield batch
 
 
+def _case_flipped_qualified_name(table: Table) -> str:
+    # Test names are lower-case, so .lower() would be a no-op; flip the case
+    # of the table segment to exercise case-insensitive matching.
+    assert table.qualified_name and table.name
+    assert table.qualified_name.endswith(f"/{table.name}")
+    return table.qualified_name[: -len(table.name)] + table.name.swapcase()
+
+
 def test_batch_create(batch_table_create: Batch, schema: Schema):
     batch = batch_table_create
 
@@ -356,7 +364,7 @@ def test_batch_update(
     # 6. not case_insensitive and update_only (same operation) - restore
     # 7. case_insensitive and not update_only - create
 
-    # [sub-test-4]: Table with table qn [lowercase] (case_insensitive=True, update_only=True)
+    # [sub-test-4]: Table with table qn [case flipped] (case_insensitive=True, update_only=True)
     # Expect the table to be updated
     batch4 = Batch(
         client=client,
@@ -368,7 +376,7 @@ def test_batch_update(
     SUB_TEST4_DESCRIPTION = f"[sub-test4] {DESCRIPTION}"
 
     table = Table.updater(
-        qualified_name=table1.qualified_name.lower(), name=table1.name
+        qualified_name=_case_flipped_qualified_name(table1), name=table1.name
     )
     table.user_description = SUB_TEST4_DESCRIPTION
     batch4.add(table)
@@ -465,7 +473,7 @@ def test_batch_update(
     assert batch6.num_updated == 0
     assert batch6.num_skipped == 0
 
-    # [sub-test-7]: (Table with table qn (case_insensitive=True, update_only=False)
+    # [sub-test-7]: Table with table qn [case flipped] (case_insensitive=False, update_only=False)
     # Expect table to be created
     batch7 = Batch(
         client=client,
@@ -479,7 +487,7 @@ def test_batch_update(
     SUB_TEST7_DESCRIPTION = f"[sub-test7] {DESCRIPTION}"
 
     table = Table.updater(
-        qualified_name=table1.qualified_name.lower(), name=table1.name
+        qualified_name=_case_flipped_qualified_name(table1), name=table1.name
     )
     table.user_description = SUB_TEST7_DESCRIPTION
     batch7.add(table)
