@@ -8,6 +8,26 @@ from pyatlan.model.constants import (
     OtherAssetTypes,
 )
 
+EXPECTED_DEFAULT_USER_COLUMNS = [
+    "firstName",
+    "lastName",
+    "username",
+    "id",
+    "email",
+    "emailVerified",
+    "enabled",
+    "roles",
+    "defaultRoles",
+    "groupCount",
+    "attributes",
+    "personas",
+    "createdTimestamp",
+    "lastLoginTime",
+    "loginEvents",
+    "isLocked",
+    "workspaceRole",
+]
+
 TEST_ASSET_CLIENT_METHODS = {
     "find_personas_by_name": [
         ([[123], ["attributes"]], "name\n  str type expected"),

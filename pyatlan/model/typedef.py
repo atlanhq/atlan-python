@@ -1467,6 +1467,20 @@ class CustomMetadataDef(TypeDef):
         )
 
 
+class TypeDefHeader(AtlanObject):
+    guid: Optional[str] = Field(
+        default=None,
+        description="Unique identifier that represents the type definition.",
+    )
+    name: str = Field(description="Unique name of this type definition.")
+    category: Optional[AtlanTypeCategory] = Field(
+        default=None, description="Type of the type definition."
+    )
+    service_type: Optional[str] = Field(
+        default=None, description="Internal use only.", example="atlan"
+    )
+
+
 class TypeDefResponse(AtlanObject):
     enum_defs: List[EnumDef] = Field(
         default_factory=list, description="list of enumeration type definitions."

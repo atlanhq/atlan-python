@@ -11,8 +11,10 @@ from pyatlan.client.common import (
     TypeDefCreate,
     TypeDefGet,
     TypeDefGetByName,
+    TypeDefGetHeaders,
     TypeDefPurge,
     TypeDefUpdate,
+    call_with_typedef_lock_retry,
 )
 from pyatlan.errors import ErrorCode
 from pyatlan.model.enums import AtlanTypeCategory
@@ -21,6 +23,7 @@ from pyatlan.model.typedef import (
     CustomMetadataDef,
     EnumDef,
     TypeDef,
+    TypeDefHeader,
     TypeDefResponse,
 )
 
@@ -73,6 +76,17 @@ class TypeDefClient:
         raw_json = self._client._call_api(endpoint, query_params)
         return TypeDefGet.process_response(raw_json)
 
+    def get_headers(self) -> List[TypeDefHeader]:
+        """
+        Retrieves a list of the headers of all type definitions in Atlan.
+
+        :returns: list of type definition headers in Atlan
+        :raises AtlanError: on any API communication issue
+        """
+        endpoint, query_params = TypeDefGetHeaders.prepare_request()
+        raw_json = self._client._call_api(endpoint, query_params)
+        return TypeDefGetHeaders.process_response(raw_json)
+
     @validate_arguments
     def get_by_name(self, name: str) -> TypeDef:
         """
@@ -103,8 +117,10 @@ class TypeDefClient:
         :raises AtlanError: on any API communication issue
         """
         endpoint, request_obj = TypeDefCreate.prepare_request(typedef)
-        raw_json = self._client._call_api(
-            endpoint, request_obj=request_obj, exclude_unset=True
+        raw_json = call_with_typedef_lock_retry(
+            lambda: self._client._call_api(
+                endpoint, request_obj=request_obj, exclude_unset=True
+            )
         )
         self._refresh_caches(typedef)
         return TypeDefCreate.process_response(raw_json)
@@ -124,8 +140,10 @@ class TypeDefClient:
         :raises AtlanError: on any API communication issue
         """
         endpoint, request_obj = TypeDefUpdate.prepare_request(typedef)
-        raw_json = self._client._call_api(
-            endpoint, request_obj=request_obj, exclude_unset=True
+        raw_json = call_with_typedef_lock_retry(
+            lambda: self._client._call_api(
+                endpoint, request_obj=request_obj, exclude_unset=True
+            )
         )
         self._refresh_caches(typedef)
         return TypeDefUpdate.process_response(raw_json)
@@ -146,5 +164,7 @@ class TypeDefClient:
         endpoint, request_obj = TypeDefPurge.prepare_request(
             name, typedef_type, self._client
         )
-        self._client._call_api(endpoint, request_obj)
+        call_with_typedef_lock_retry(
+            lambda: self._client._call_api(endpoint, request_obj)
+        )
         TypeDefPurge.refresh_caches(typedef_type, self._client)

@@ -35,6 +35,7 @@ from pyatlan.model.core import Announcement
 from pyatlan.model.enums import (
     AnnouncementType,
     AtlanConnectorType,
+    AtlanTypeCategory,
     CertificateStatus,
     SortOrder,
     UTMTags,
@@ -659,6 +660,15 @@ def test_remove_knowledge_files(
     assert not _active_linked_files(database)
 
 
+def test_typedef_get_headers(client: AtlanClient):
+    headers = client.typedef.get_headers()
+
+    assert all(header.name and header.guid for header in headers)
+    categories = {header.name: header.category for header in headers}
+    assert categories["Table"] == AtlanTypeCategory.ENTITY
+    assert AtlanTypeCategory.STRUCT in categories.values()
+
+
 def test_find_connections_by_name(client: AtlanClient):
     connections = client.asset.find_connections_by_name(
         name="development",
@@ -1157,6 +1167,18 @@ def test_audit_find_by_user(
     assert audit_entity != audit_entity_next_page
 
 
+def _audit_search_when_indexed(client, request, min_count, timeout=90):
+    # Audit entries reach the search index asynchronously; poll until at
+    # least min_count of them are visible (or the timeout passes, in which
+    # case the caller's assertion reports what was found).
+    deadline = time.time() + timeout
+    while True:
+        results = client.audit.search(criteria=request, bulk=False)
+        if results.total_count >= min_count or time.time() > deadline:
+            return results
+        time.sleep(5)
+
+
 @pytest.fixture(scope="module")
 def generate_audit_entries(client: AtlanClient, audit_glossary: AtlasGlossary):
     log_count = 5
@@ -1170,7 +1192,7 @@ def generate_audit_entries(client: AtlanClient, audit_glossary: AtlasGlossary):
         time.sleep(1)
 
     request = AuditSearchRequest.by_guid(guid=audit_glossary.guid, size=log_count)
-    response = client.audit.search(request)
+    response = _audit_search_when_indexed(client, request, log_count)
     assert response.total_count >= log_count, (
         f"Expected at least {log_count} logs, but got {response.total_count}."
     )
@@ -1208,7 +1230,7 @@ def test_audit_search_pagination(
         size=size,
     )
     request = AuditSearchRequest(dsl=dsl)
-    results = client.audit.search(criteria=request, bulk=False)
+    results = _audit_search_when_indexed(client, request, size + 1)
     TOTAL_AUDIT_ENTRIES = results.total_count
     expected_sorts = [SortItem(field="entityId", order=SortOrder.ASCENDING)]
     _assert_audit_search_results(

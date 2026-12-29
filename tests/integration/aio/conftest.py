@@ -7,9 +7,9 @@ import logging
 from typing import Any, AsyncGenerator, Callable, Coroutine, Optional
 
 import pytest_asyncio
+from httpx_retries import Retry
 
 from pyatlan.client.aio import AsyncAtlanClient
-from pyatlan.client.atlan import DEFAULT_RETRY
 from pyatlan.errors import AtlanError
 from pyatlan.model.assets import Connection, Database, Schema, Table
 from pyatlan.model.atlan_image import AtlanImage
@@ -17,7 +17,7 @@ from pyatlan.model.enums import AtlanConnectorType, AtlanTagColor, CertificateSt
 from pyatlan.model.typedef import AtlanTagDef
 from tests.integration.aio.test_connection import create_connection_async
 from tests.integration.aio.utils import delete_asset_async
-from tests.integration.client import TestId
+from tests.integration.client import INTEGRATION_RETRY, TestId
 
 LOGGER = logging.getLogger(__name__)
 
@@ -34,15 +34,16 @@ CERTIFICATE_MESSAGE = "Automated testing of the Python SDK."
 @pytest_asyncio.fixture(scope="module")
 async def client():
     """Async Atlan client fixture for integration tests."""
-    client = AsyncAtlanClient()
+    client = AsyncAtlanClient(retry=INTEGRATION_RETRY)
     yield client
 
 
 @pytest_asyncio.fixture(scope="module")
 async def token_client():
     """Async Atlan client fixture for api token integration tests."""
-    DEFAULT_RETRY.total = 0
-    client = AsyncAtlanClient(retry=DEFAULT_RETRY)
+    # A private Retry: mutating the shared DEFAULT_RETRY would switch off
+    # retries for every other client in the process.
+    client = AsyncAtlanClient(retry=Retry(total=0))
     yield client
 
 

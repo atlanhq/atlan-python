@@ -4,12 +4,29 @@ import logging
 from typing import Generator, Type
 
 import pytest
+from httpx_retries import Retry
 
-from pyatlan.client.atlan import DEFAULT_RETRY, AtlanClient
+from pyatlan.client.atlan import AtlanClient
 from pyatlan.model.enums import AtlanDeleteType
 from pyatlan.model.response import A
 
 LOGGER = logging.getLogger(__name__)
+
+# Every integration module runs as its own CI job, all against one tenant at
+# the same time. Transient failures therefore last longer than the SDK's
+# default retry window (5 attempts, ~15 s on average because of full jitter):
+# 403 while a new connection's policies propagate, 500 while the type registry
+# is locked by another job, 502 from the gateway. Seven attempts with capped,
+# low-jitter backoff give a predictable window of roughly 90 s.
+INTEGRATION_RETRY = Retry(
+    total=7,
+    backoff_factor=1,
+    max_backoff_wait=30,
+    backoff_jitter=0.2,
+    status_forcelist=[302, 403, 429, 500, 502, 503, 504],
+    allowed_methods=["HEAD", "GET", "OPTIONS", "POST", "PUT", "DELETE"],
+    respect_retry_after_header=True,
+)
 
 
 class TestId:
@@ -34,15 +51,16 @@ class TestId:
 
 @pytest.fixture(scope="module")
 def client() -> Generator[AtlanClient, None, None]:
-    client = AtlanClient()
+    client = AtlanClient(retry=INTEGRATION_RETRY)
 
     yield client
 
 
 @pytest.fixture(scope="module")
 def token_client() -> Generator[AtlanClient, None, None]:
-    DEFAULT_RETRY.total = 0
-    client = AtlanClient(retry=DEFAULT_RETRY)
+    # A private Retry: mutating the shared DEFAULT_RETRY would switch off
+    # retries for every other client in the process.
+    client = AtlanClient(retry=Retry(total=0))
     yield client
 
 

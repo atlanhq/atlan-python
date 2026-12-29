@@ -15,6 +15,7 @@ from pyatlan.client.constants import (
     GET_USERS,
     UPDATE_USER,
 )
+from pyatlan.errors import ErrorCode
 from pyatlan.model.group import GroupRequest
 from pyatlan.model.user import (
     AddToGroupsRequest,
@@ -24,6 +25,26 @@ from pyatlan.model.user import (
     UserMinimalResponse,
     UserRequest,
 )
+
+DEFAULT_USER_COLUMNS = [
+    "firstName",
+    "lastName",
+    "username",
+    "id",
+    "email",
+    "emailVerified",
+    "enabled",
+    "roles",
+    "defaultRoles",
+    "groupCount",
+    "attributes",
+    "personas",
+    "createdTimestamp",
+    "lastLoginTime",
+    "loginEvents",
+    "isLocked",
+    "workspaceRole",
+]
 
 
 class UserCreate:
@@ -113,7 +134,10 @@ class UserGetCurrent:
 
         :param raw_json: raw response from the API
         :returns: UserMinimalResponse object
+        :raises ApiError: if the API returned an empty body
         """
+        if not isinstance(raw_json, dict):
+            raise ErrorCode.EMPTY_RESPONSE.exception_with_parameters("the current user")
         return UserMinimalResponse(**raw_json)
 
 
@@ -127,6 +151,7 @@ class UserGet:
         sort: Optional[str] = None,
         count: bool = True,
         offset: int = 0,
+        columns: Optional[List[str]] = None,
     ) -> tuple:
         """
         Prepare the request for getting users.
@@ -136,6 +161,7 @@ class UserGet:
         :param sort: property by which to sort the results
         :param count: whether to return the total number of records (True) or not (False)
         :param offset: starting point for results to return, for paging
+        :param columns: provides columns projection support for users endpoint
         :returns: tuple of (endpoint, query_params)
         """
         request = UserRequest(
@@ -144,25 +170,7 @@ class UserGet:
             sort=sort,
             count=count,
             offset=offset,
-            columns=[
-                "firstName",
-                "lastName",
-                "username",
-                "id",
-                "email",
-                "emailVerified",
-                "enabled",
-                "roles",
-                "defaultRoles",
-                "groupCount",
-                "attributes",
-                "personas",
-                "createdTimestamp",
-                "lastLoginTime",
-                "loginEvents",
-                "isLocked",
-                "workspaceRole",
-            ],
+            columns=columns or DEFAULT_USER_COLUMNS,
         )
         endpoint = GET_USERS.format_path_with_params()
         return endpoint, request.query_params

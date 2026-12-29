@@ -65,7 +65,7 @@ class RoleCache:
 
             # Process response using shared logic
             (self.cache_by_id, self.map_id_to_name, self.map_name_to_id) = (
-                RoleCacheCommon.refresh_cache_data(response.records)
+                RoleCacheCommon.refresh_cache_data(response.records or [])
             )
 
     def _get_id_for_name(self, name: str) -> Optional[str]:

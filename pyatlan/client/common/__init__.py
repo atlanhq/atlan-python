@@ -164,8 +164,11 @@ from .typedef import (
     TypeDefFactory,
     TypeDefGet,
     TypeDefGetByName,
+    TypeDefGetHeaders,
     TypeDefPurge,
     TypeDefUpdate,
+    call_with_typedef_lock_retry,
+    call_with_typedef_lock_retry_async,
 )
 
 # User shared logic classes
@@ -302,8 +305,11 @@ __all__ = [
     "TypeDefFactory",
     "TypeDefGet",
     "TypeDefGetByName",
+    "TypeDefGetHeaders",
     "TypeDefPurge",
     "TypeDefUpdate",
+    "call_with_typedef_lock_retry",
+    "call_with_typedef_lock_retry_async",
     # User shared logic classes
     "UserAddToGroups",
     "UserChangeRole",
