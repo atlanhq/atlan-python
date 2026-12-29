@@ -174,6 +174,8 @@ class SnowflakeSemanticLogicalTable(Asset):
     SNOWFLAKE_SEMANTIC_DIMENSIONS: ClassVar[Any] = None
     SNOWFLAKE_SEMANTIC_METRICS: ClassVar[Any] = None
     SNOWFLAKE_SEMANTIC_LOGICAL_TABLES: ClassVar[Any] = None
+    SNOWFLAKE_SEMANTIC_REFERENCED_TABLES: ClassVar[Any] = None
+    SNOWFLAKE_SEMANTIC_REFERENCING_TABLES: ClassVar[Any] = None
     SNOWFLAKE_BASE_TABLE: ClassVar[Any] = None
     SODA_CHECKS: ClassVar[Any] = None
     INPUT_TO_SPARK_JOBS: ClassVar[Any] = None
@@ -469,6 +471,16 @@ class SnowflakeSemanticLogicalTable(Asset):
         List[RelatedSnowflakeSemanticLogicalTable], None, UnsetType
     ] = UNSET
     """Semantic logical tables that reference this physical table or view."""
+
+    snowflake_semantic_referenced_tables: Union[
+        List[RelatedSnowflakeSemanticLogicalTable], None, UnsetType
+    ] = UNSET
+    """Logical tables this logical table joins to, as the side holding the foreign keys."""
+
+    snowflake_semantic_referencing_tables: Union[
+        List[RelatedSnowflakeSemanticLogicalTable], None, UnsetType
+    ] = UNSET
+    """Logical tables that join to this logical table, which is the referenced side."""
 
     snowflake_base_table: Union[RelatedSQL, None, UnsetType] = UNSET
     """Base physical table or view referenced by this logical table."""
@@ -933,6 +945,16 @@ class SnowflakeSemanticLogicalTableRelationshipAttributes(AssetRelationshipAttri
     ] = UNSET
     """Semantic logical tables that reference this physical table or view."""
 
+    snowflake_semantic_referenced_tables: Union[
+        List[RelatedSnowflakeSemanticLogicalTable], None, UnsetType
+    ] = UNSET
+    """Logical tables this logical table joins to, as the side holding the foreign keys."""
+
+    snowflake_semantic_referencing_tables: Union[
+        List[RelatedSnowflakeSemanticLogicalTable], None, UnsetType
+    ] = UNSET
+    """Logical tables that join to this logical table, which is the referenced side."""
+
     snowflake_base_table: Union[RelatedSQL, None, UnsetType] = UNSET
     """Base physical table or view referenced by this logical table."""
 
@@ -1024,6 +1046,8 @@ _SNOWFLAKE_SEMANTIC_LOGICAL_TABLE_REL_FIELDS: List[str] = [
     "snowflake_semantic_dimensions",
     "snowflake_semantic_metrics",
     "snowflake_semantic_logical_tables",
+    "snowflake_semantic_referenced_tables",
+    "snowflake_semantic_referencing_tables",
     "snowflake_base_table",
     "soda_checks",
     "input_to_spark_jobs",
@@ -1516,6 +1540,12 @@ SnowflakeSemanticLogicalTable.SNOWFLAKE_SEMANTIC_METRICS = RelationField(
 )
 SnowflakeSemanticLogicalTable.SNOWFLAKE_SEMANTIC_LOGICAL_TABLES = RelationField(
     "snowflakeSemanticLogicalTables"
+)
+SnowflakeSemanticLogicalTable.SNOWFLAKE_SEMANTIC_REFERENCED_TABLES = RelationField(
+    "snowflakeSemanticReferencedTables"
+)
+SnowflakeSemanticLogicalTable.SNOWFLAKE_SEMANTIC_REFERENCING_TABLES = RelationField(
+    "snowflakeSemanticReferencingTables"
 )
 SnowflakeSemanticLogicalTable.SNOWFLAKE_BASE_TABLE = RelationField("snowflakeBaseTable")
 SnowflakeSemanticLogicalTable.SODA_CHECKS = RelationField("sodaChecks")
