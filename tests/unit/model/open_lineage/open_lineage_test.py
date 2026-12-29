@@ -11,7 +11,11 @@ from pyatlan.client.atlan import AtlanClient
 from pyatlan.client.common import ApiCaller
 from pyatlan.client.open_lineage import OpenLineageClient
 from pyatlan.errors import AtlanError, InvalidRequestError
-from pyatlan.model.enums import AtlanConnectorType, OpenLineageEventType
+from pyatlan.model.enums import (
+    AtlanConnectionCategory,
+    AtlanConnectorType,
+    OpenLineageEventType,
+)
 from pyatlan.model.fluent_tasks import FluentTasks
 from pyatlan.model.open_lineage import (
     OpenLineageEvent,
@@ -154,6 +158,34 @@ def test_ol_client_send(
 
 def test_ol_generic_openlineage_enum_value():
     assert AtlanConnectorType.GENERIC_OPENLINEAGE.value == "generic-openlineage"
+
+
+@pytest.mark.parametrize(
+    "member, value, category",
+    [
+        (
+            AtlanConnectorType.FLINK_OPENLINEAGE,
+            "flink-openlineage",
+            AtlanConnectionCategory.DATA_PROCESSING,
+        ),
+        (
+            AtlanConnectorType.MATILLION_OPENLINEAGE,
+            "matillion-openlineage",
+            AtlanConnectionCategory.ELT,
+        ),
+    ],
+)
+def test_openlineage_connector_types(member, value, category):
+    qualified_name = f"default/{value}/1700000000"
+
+    assert member.value == value
+    assert member.category == category
+    # The qualified name resolves to the registered member, not a custom type.
+    assert (
+        AtlanConnectorType._get_connector_type_from_qualified_name(qualified_name)
+        is member
+    )
+    assert member.to_qualified_name().startswith(f"default/{value}/")
 
 
 def test_ol_client_send_generic_openlineage_routes_to_endpoint(mock_api_caller):
