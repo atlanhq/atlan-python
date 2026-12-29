@@ -9,8 +9,17 @@ from typing import ClassVar, List, Optional, Set
 
 from pydantic.v1 import Field, validator
 
-from pyatlan.model.enums import NotificationState
-from pyatlan.model.fields.atlan_fields import KeywordField, NumericField, TextField
+from pyatlan.model.enums import (
+    NotificationKind,
+    NotificationSeverity,
+    NotificationState,
+)
+from pyatlan.model.fields.atlan_fields import (
+    KeywordField,
+    KeywordTextField,
+    NumericField,
+    TextField,
+)
 from pyatlan.model.structs import NotificationExternalReference
 
 from .asset import Asset
@@ -56,6 +65,42 @@ class Notification(Asset, type_name="Notification"):
     """
     Identifiers of the Atlan roles that need to see the notification. Resolved to individuals by the interface at read time rather than stored.
     """  # noqa: E501
+    NOTIFICATION_SOURCE: ClassVar[KeywordTextField] = KeywordTextField(
+        "notificationSource", "notificationSource.keyword", "notificationSource"
+    )
+    """
+    Service or app that raised this notification, for example workflow-health. Producers filter on it to find their own notifications.
+    """  # noqa: E501
+    NOTIFICATION_EVENT: ClassVar[KeywordTextField] = KeywordTextField(
+        "notificationEvent", "notificationEvent.keyword", "notificationEvent"
+    )
+    """
+    What happened, within the source, for example credential-expiring. Free text, so a new event needs no typedef change.
+    """  # noqa: E501
+    NOTIFICATION_KIND: ClassVar[KeywordField] = KeywordField(
+        "notificationKind", "notificationKind"
+    )
+    """
+    Whether the reader must act or the notification is for information only.
+    """
+    NOTIFICATION_SEVERITY: ClassVar[KeywordField] = KeywordField(
+        "notificationSeverity", "notificationSeverity"
+    )
+    """
+    How urgent the notification is.
+    """
+    NOTIFICATION_CTA_URL: ClassVar[KeywordField] = KeywordField(
+        "notificationCtaUrl", "notificationCtaUrl"
+    )
+    """
+    Link the call-to-action button opens, for example a settings page or a runbook.
+    """
+    NOTIFICATION_CTA_LABEL: ClassVar[KeywordField] = KeywordField(
+        "notificationCtaLabel", "notificationCtaLabel"
+    )
+    """
+    Text of the call-to-action button.
+    """
     NOTIFICATION_LAST_ACTED_BY: ClassVar[KeywordField] = KeywordField(
         "notificationLastActedBy", "notificationLastActedBy"
     )
@@ -86,6 +131,12 @@ class Notification(Asset, type_name="Notification"):
         "notification_recipient_users",
         "notification_recipient_groups",
         "notification_recipient_roles",
+        "notification_source",
+        "notification_event",
+        "notification_kind",
+        "notification_severity",
+        "notification_cta_url",
+        "notification_cta_label",
         "notification_last_acted_by",
         "notification_last_acted_at",
         "notification_last_acted_reason",
@@ -149,6 +200,72 @@ class Notification(Asset, type_name="Notification"):
         if self.attributes is None:
             self.attributes = self.Attributes()
         self.attributes.notification_recipient_roles = notification_recipient_roles
+
+    @property
+    def notification_source(self) -> Optional[str]:
+        return None if self.attributes is None else self.attributes.notification_source
+
+    @notification_source.setter
+    def notification_source(self, notification_source: Optional[str]):
+        if self.attributes is None:
+            self.attributes = self.Attributes()
+        self.attributes.notification_source = notification_source
+
+    @property
+    def notification_event(self) -> Optional[str]:
+        return None if self.attributes is None else self.attributes.notification_event
+
+    @notification_event.setter
+    def notification_event(self, notification_event: Optional[str]):
+        if self.attributes is None:
+            self.attributes = self.Attributes()
+        self.attributes.notification_event = notification_event
+
+    @property
+    def notification_kind(self) -> Optional[NotificationKind]:
+        return None if self.attributes is None else self.attributes.notification_kind
+
+    @notification_kind.setter
+    def notification_kind(self, notification_kind: Optional[NotificationKind]):
+        if self.attributes is None:
+            self.attributes = self.Attributes()
+        self.attributes.notification_kind = notification_kind
+
+    @property
+    def notification_severity(self) -> Optional[NotificationSeverity]:
+        return (
+            None if self.attributes is None else self.attributes.notification_severity
+        )
+
+    @notification_severity.setter
+    def notification_severity(
+        self, notification_severity: Optional[NotificationSeverity]
+    ):
+        if self.attributes is None:
+            self.attributes = self.Attributes()
+        self.attributes.notification_severity = notification_severity
+
+    @property
+    def notification_cta_url(self) -> Optional[str]:
+        return None if self.attributes is None else self.attributes.notification_cta_url
+
+    @notification_cta_url.setter
+    def notification_cta_url(self, notification_cta_url: Optional[str]):
+        if self.attributes is None:
+            self.attributes = self.Attributes()
+        self.attributes.notification_cta_url = notification_cta_url
+
+    @property
+    def notification_cta_label(self) -> Optional[str]:
+        return (
+            None if self.attributes is None else self.attributes.notification_cta_label
+        )
+
+    @notification_cta_label.setter
+    def notification_cta_label(self, notification_cta_label: Optional[str]):
+        if self.attributes is None:
+            self.attributes = self.Attributes()
+        self.attributes.notification_cta_label = notification_cta_label
 
     @property
     def notification_last_acted_by(self) -> Optional[str]:
@@ -230,6 +347,16 @@ class Notification(Asset, type_name="Notification"):
         notification_recipient_roles: Optional[Set[str]] = Field(
             default=None, description=""
         )
+        notification_source: Optional[str] = Field(default=None, description="")
+        notification_event: Optional[str] = Field(default=None, description="")
+        notification_kind: Optional[NotificationKind] = Field(
+            default=None, description=""
+        )
+        notification_severity: Optional[NotificationSeverity] = Field(
+            default=None, description=""
+        )
+        notification_cta_url: Optional[str] = Field(default=None, description="")
+        notification_cta_label: Optional[str] = Field(default=None, description="")
         notification_last_acted_by: Optional[str] = Field(default=None, description="")
         notification_last_acted_at: Optional[datetime] = Field(
             default=None, description=""

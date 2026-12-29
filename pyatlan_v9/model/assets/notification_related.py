@@ -45,6 +45,24 @@ class RelatedNotification(RelatedAsset):
     notification_recipient_roles: Union[Set[str], None, UnsetType] = UNSET
     """Identifiers of the Atlan roles that need to see the notification. Resolved to individuals by the interface at read time rather than stored."""
 
+    notification_source: Union[str, None, UnsetType] = UNSET
+    """Service or app that raised this notification, for example workflow-health. Producers filter on it to find their own notifications."""
+
+    notification_event: Union[str, None, UnsetType] = UNSET
+    """What happened, within the source, for example credential-expiring. Free text, so a new event needs no typedef change."""
+
+    notification_kind: Union[str, None, UnsetType] = UNSET
+    """Whether the reader must act or the notification is for information only."""
+
+    notification_severity: Union[str, None, UnsetType] = UNSET
+    """How urgent the notification is."""
+
+    notification_cta_url: Union[str, None, UnsetType] = UNSET
+    """Link the call-to-action button opens, for example a settings page or a runbook."""
+
+    notification_cta_label: Union[str, None, UnsetType] = UNSET
+    """Text of the call-to-action button."""
+
     notification_last_acted_by: Union[str, None, UnsetType] = UNSET
     """Username of the person who last moved the state. Declared separately because the write is service-mediated, so the entity's own modifier records the service and not the person."""
 
