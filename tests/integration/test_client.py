@@ -1,10 +1,11 @@
 import time
 from dataclasses import dataclass
 from typing import Generator, List, Optional, Type
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pytest
 from httpx import Headers
+from httpx_retries import Retry
 from pydantic.v1 import StrictStr
 
 from pyatlan import __version__ as VERSION
@@ -1850,6 +1851,53 @@ def test_client_401_token_refresh(
     )
     client = get_client(impersonate_user_id=expired_token_user_id, set_pkg_headers=True)
     assert expected == client._session.headers
+
+
+def _client_with_invalid_token(client: AtlanClient, monkeypatch, new_tokens):
+    # Only the sign-in is stubbed: impersonation needs credentials that exist
+    # inside a tenant. Every 401 in these tests comes from Atlan itself.
+    invalid = AtlanClient(
+        base_url=client.base_url, api_key="invalid", retry=Retry(total=1)
+    )
+    invalid._user_id = "user-id"
+    sign_in = Mock(side_effect=new_tokens)
+    monkeypatch.setattr(invalid.impersonate, "user", sign_in)
+    return invalid, sign_in
+
+
+def test_client_401_refreshes_token_once_when_401_persists(
+    client: AtlanClient, monkeypatch
+):
+    invalid, sign_in = _client_with_invalid_token(
+        client, monkeypatch, [client.api_key] * 3
+    )
+
+    # The new token is valid (typedefs answer 200), but roles keep answering 401
+    def reject_roles(request):
+        if request.url.path.endswith("/roles"):
+            request.headers["authorization"] = "Bearer invalid"
+
+    invalid._session.event_hooks["request"].append(reject_roles)
+
+    with pytest.raises(AuthenticationError):
+        invalid.role.get(limit=1)
+
+    assert sign_in.call_count == 1
+
+
+def test_client_401_next_request_can_refresh_token_again(
+    client: AtlanClient, monkeypatch
+):
+    invalid, sign_in = _client_with_invalid_token(
+        client, monkeypatch, ["still-invalid", client.api_key]
+    )
+
+    with pytest.raises(AuthenticationError):
+        invalid.role.get(limit=1)
+    assert sign_in.call_count == 1
+
+    assert invalid.role.get(limit=1).records
+    assert sign_in.call_count == 2
 
 
 def test_client_init_from_token_guid(
