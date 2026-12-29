@@ -223,6 +223,19 @@ async def test_user_get_all_pagination(client: AsyncAtlanClient):
     await _assert_search_results(users, limit, TOTAL_ASSETS)
 
 
+async def test_user_get_all_with_columns(client: AsyncAtlanClient):
+    users = await client.user.get_all(limit=1, columns=["username", "email"])
+
+    for _ in range(2):
+        page = users.current_page()
+        assert page and len(page) == 1
+        assert page[0].username
+        assert page[0].email
+        assert page[0].roles is None
+        assert page[0].login_events is None
+        await users.next_page()
+
+
 async def test_user_get_by_usernames_pagination(client: AsyncAtlanClient):
     results = await client.user.get_by_usernames(usernames=[FIXED_USER], limit=0)
     assert results is not None

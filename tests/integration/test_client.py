@@ -35,6 +35,7 @@ from pyatlan.model.core import Announcement
 from pyatlan.model.enums import (
     AnnouncementType,
     AtlanConnectorType,
+    AtlanTypeCategory,
     CertificateStatus,
     SortOrder,
     UTMTags,
@@ -657,6 +658,15 @@ def test_remove_knowledge_files(
         guid=database.guid, asset_type=Database, ignore_relationships=False
     )
     assert not _active_linked_files(database)
+
+
+def test_typedef_get_headers(client: AtlanClient):
+    headers = client.typedef.get_headers()
+
+    assert all(header.name and header.guid for header in headers)
+    categories = {header.name: header.category for header in headers}
+    assert categories["Table"] == AtlanTypeCategory.ENTITY
+    assert AtlanTypeCategory.STRUCT in categories.values()
 
 
 def test_find_connections_by_name(client: AtlanClient):
