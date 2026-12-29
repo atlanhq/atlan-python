@@ -166,7 +166,7 @@ async def batch_table_update(
     yield batch
 
 
-def _case_flipped_qualified_name(table: Table) -> str:
+def _case_flipped_qualified_name(table: Asset) -> str:
     # Test names are lower-case, so .lower() would be a no-op; flip the case
     # of the table segment to exercise case-insensitive matching.
     assert table.qualified_name and table.name
