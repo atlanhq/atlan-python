@@ -31,6 +31,8 @@ __all__ = [
     "RelatedDatabricksNotebook",
     "RelatedDatabricksMetricView",
     "RelatedDatabricksDashboard",
+    "RelatedDatabricksDashboardMeasure",
+    "RelatedDatabricksDashboardDimension",
     "RelatedDatabricksGenieAgent",
 ]
 
@@ -331,6 +333,50 @@ class RelatedDatabricksDashboard(RelatedDatabricks):
         RelatedReferenceable.__post_init__(self)
         if self.type_name is UNSET:
             self.type_name = "DatabricksDashboard"
+
+
+class RelatedDatabricksDashboardMeasure(RelatedDatabricks):
+    """
+    Related entity reference for DatabricksDashboardMeasure assets.
+
+    Extends RelatedDatabricks with DatabricksDashboardMeasure-specific attributes.
+    """
+
+    # type_name inherited from parent with default=UNSET
+    # __post_init__ sets it to "DatabricksDashboardMeasure" so it serializes correctly
+
+    databricks_dashboard_measure_expression: Union[str, None, UnsetType] = UNSET
+    """Expression that calculates the measure, exactly as defined in the dashboard dataset."""
+
+    databricks_dashboard_measure_dataset_name: Union[str, None, UnsetType] = UNSET
+    """Name of the dashboard dataset that defines the measure: its display name, or its name when it has no display name."""
+
+    def __post_init__(self) -> None:
+        RelatedReferenceable.__post_init__(self)
+        if self.type_name is UNSET:
+            self.type_name = "DatabricksDashboardMeasure"
+
+
+class RelatedDatabricksDashboardDimension(RelatedDatabricks):
+    """
+    Related entity reference for DatabricksDashboardDimension assets.
+
+    Extends RelatedDatabricks with DatabricksDashboardDimension-specific attributes.
+    """
+
+    # type_name inherited from parent with default=UNSET
+    # __post_init__ sets it to "DatabricksDashboardDimension" so it serializes correctly
+
+    databricks_dashboard_dimension_expression: Union[str, None, UnsetType] = UNSET
+    """Expression that calculates the dimension, exactly as defined in the dashboard dataset."""
+
+    databricks_dashboard_dimension_dataset_name: Union[str, None, UnsetType] = UNSET
+    """Name of the dashboard dataset that defines the dimension: its display name, or its name when it has no display name."""
+
+    def __post_init__(self) -> None:
+        RelatedReferenceable.__post_init__(self)
+        if self.type_name is UNSET:
+            self.type_name = "DatabricksDashboardDimension"
 
 
 class RelatedDatabricksGenieAgent(RelatedDatabricks):

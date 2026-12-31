@@ -42,7 +42,11 @@ from .context_related import RelatedContextRepository
 from .data_contract_related import RelatedDataContract
 from .data_mesh_related import RelatedDataProduct
 from .data_quality_related import RelatedDataQualityRule, RelatedMetric
-from .fabric_related import RelatedFabricDashboard, RelatedFabricWorkspace
+from .fabric_related import (
+    RelatedFabricApp,
+    RelatedFabricDashboard,
+    RelatedFabricWorkspace,
+)
 from .gcp_dataplex_related import RelatedGCPDataplexAspectType
 from .gtc_related import RelatedAtlasGlossaryTerm
 from .knowledge_related import RelatedKnowledgeFile
@@ -52,6 +56,9 @@ from .partial_related import RelatedPartialField, RelatedPartialObject
 from .process_related import RelatedProcess
 from .referenceable_related import RelatedReferenceable
 from .resource_related import RelatedFile, RelatedLink, RelatedReadme
+from .sage_maker_unified_studio_related import (
+    RelatedSageMakerUnifiedStudioPublishedAsset,
+)
 from .schema_registry_related import RelatedSchemaRegistrySubject
 from .soda_related import RelatedSodaCheck
 from .spark_related import RelatedSparkJob
@@ -87,6 +94,7 @@ class FabricDashboard(Asset):
     DQ_BASE_DATASET_RULES: ClassVar[Any] = None
     DQ_REFERENCE_DATASET_RULES: ClassVar[Any] = None
     FABRIC_WORKSPACE: ClassVar[Any] = None
+    FABRIC_APPS: ClassVar[Any] = None
     GCP_DATAPLEX_ASPECT_TYPE_METADATA_ENTITIES: ClassVar[Any] = None
     MEANINGS: ClassVar[Any] = None
     KNOWLEDGE_LINKED_FILES: ClassVar[Any] = None
@@ -101,6 +109,7 @@ class FabricDashboard(Asset):
     FILES: ClassVar[Any] = None
     LINKS: ClassVar[Any] = None
     README: ClassVar[Any] = None
+    SMUS_LINKED_PUBLISHED_ASSETS: ClassVar[Any] = None
     SCHEMA_REGISTRY_SUBJECTS: ClassVar[Any] = None
     SODA_CHECKS: ClassVar[Any] = None
     INPUT_TO_SPARK_JOBS: ClassVar[Any] = None
@@ -170,6 +179,9 @@ class FabricDashboard(Asset):
     fabric_workspace: Union[RelatedFabricWorkspace, None, UnsetType] = UNSET
     """Workspace containing the dashboard."""
 
+    fabric_apps: Union[List[RelatedFabricApp], None, UnsetType] = UNSET
+    """Apps that include this dashboard."""
+
     gcp_dataplex_aspect_type_metadata_entities: Union[
         List[RelatedGCPDataplexAspectType], None, UnsetType
     ] = UNSET
@@ -215,6 +227,11 @@ class FabricDashboard(Asset):
 
     readme: Union[RelatedReadme, None, UnsetType] = UNSET
     """README that is linked to this asset."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
@@ -430,6 +447,9 @@ class FabricDashboardRelationshipAttributes(AssetRelationshipAttributes):
     fabric_workspace: Union[RelatedFabricWorkspace, None, UnsetType] = UNSET
     """Workspace containing the dashboard."""
 
+    fabric_apps: Union[List[RelatedFabricApp], None, UnsetType] = UNSET
+    """Apps that include this dashboard."""
+
     gcp_dataplex_aspect_type_metadata_entities: Union[
         List[RelatedGCPDataplexAspectType], None, UnsetType
     ] = UNSET
@@ -475,6 +495,11 @@ class FabricDashboardRelationshipAttributes(AssetRelationshipAttributes):
 
     readme: Union[RelatedReadme, None, UnsetType] = UNSET
     """README that is linked to this asset."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
@@ -528,6 +553,7 @@ _FABRIC_DASHBOARD_REL_FIELDS: List[str] = [
     "dq_base_dataset_rules",
     "dq_reference_dataset_rules",
     "fabric_workspace",
+    "fabric_apps",
     "gcp_dataplex_aspect_type_metadata_entities",
     "meanings",
     "knowledge_linked_files",
@@ -542,6 +568,7 @@ _FABRIC_DASHBOARD_REL_FIELDS: List[str] = [
     "files",
     "links",
     "readme",
+    "smus_linked_published_assets",
     "schema_registry_subjects",
     "soda_checks",
     "input_to_spark_jobs",
@@ -716,6 +743,7 @@ FabricDashboard.METRICS = RelationField("metrics")
 FabricDashboard.DQ_BASE_DATASET_RULES = RelationField("dqBaseDatasetRules")
 FabricDashboard.DQ_REFERENCE_DATASET_RULES = RelationField("dqReferenceDatasetRules")
 FabricDashboard.FABRIC_WORKSPACE = RelationField("fabricWorkspace")
+FabricDashboard.FABRIC_APPS = RelationField("fabricApps")
 FabricDashboard.GCP_DATAPLEX_ASPECT_TYPE_METADATA_ENTITIES = RelationField(
     "gcpDataplexAspectTypeMetadataEntities"
 )
@@ -732,6 +760,9 @@ FabricDashboard.USER_DEF_RELATIONSHIP_FROM = RelationField("userDefRelationshipF
 FabricDashboard.FILES = RelationField("files")
 FabricDashboard.LINKS = RelationField("links")
 FabricDashboard.README = RelationField("readme")
+FabricDashboard.SMUS_LINKED_PUBLISHED_ASSETS = RelationField(
+    "smusLinkedPublishedAssets"
+)
 FabricDashboard.SCHEMA_REGISTRY_SUBJECTS = RelationField("schemaRegistrySubjects")
 FabricDashboard.SODA_CHECKS = RelationField("sodaChecks")
 FabricDashboard.INPUT_TO_SPARK_JOBS = RelationField("inputToSparkJobs")

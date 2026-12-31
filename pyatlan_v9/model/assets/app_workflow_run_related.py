@@ -48,6 +48,9 @@ class RelatedAppWorkflowRun(RelatedCatalog):
     app_workflow_run_stopped_by: Union[str, None, UnsetType] = UNSET
     """Username of the user who stopped the workflow run."""
 
+    app_workflow_run_identity_id: Union[str, None, UnsetType] = UNSET
+    """ID of the identity this run acted as: a user's ID, or the client ID of a shared identity such as app-system-identity. Empty when no identity was recorded."""
+
     app_workflow_run_completed_at: Union[int, None, UnsetType] = UNSET
     """Timestamp when the workflow run finished execution."""
 

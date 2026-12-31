@@ -51,6 +51,9 @@ from .partial_related import RelatedPartialField, RelatedPartialObject
 from .process_related import RelatedProcess
 from .referenceable_related import RelatedReferenceable
 from .resource_related import RelatedFile, RelatedLink, RelatedReadme
+from .sage_maker_unified_studio_related import (
+    RelatedSageMakerUnifiedStudioPublishedAsset,
+)
 from .sapbw_related import (
     RelatedSAPBWInfoArea,
     RelatedSAPBWInfoSource,
@@ -116,6 +119,7 @@ class SAPBWInfoSource(Asset):
     README: ClassVar[Any] = None
     SAP_BW_INFO_AREA: ClassVar[Any] = None
     SAP_BW_INFO_SOURCE_FIELDS: ClassVar[Any] = None
+    SMUS_LINKED_PUBLISHED_ASSETS: ClassVar[Any] = None
     SCHEMA_REGISTRY_SUBJECTS: ClassVar[Any] = None
     SODA_CHECKS: ClassVar[Any] = None
     INPUT_TO_SPARK_JOBS: ClassVar[Any] = None
@@ -265,6 +269,11 @@ class SAPBWInfoSource(Asset):
         List[RelatedSAPBWInfoSourceField], None, UnsetType
     ] = UNSET
     """Fields in this InfoSource."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
@@ -563,6 +572,11 @@ class SAPBWInfoSourceRelationshipAttributes(AssetRelationshipAttributes):
     ] = UNSET
     """Fields in this InfoSource."""
 
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
+
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
     ] = UNSET
@@ -630,6 +644,7 @@ _SAPBW_INFO_SOURCE_REL_FIELDS: List[str] = [
     "readme",
     "sap_bw_info_area",
     "sap_bw_info_source_fields",
+    "smus_linked_published_assets",
     "schema_registry_subjects",
     "soda_checks",
     "input_to_spark_jobs",
@@ -863,6 +878,9 @@ SAPBWInfoSource.LINKS = RelationField("links")
 SAPBWInfoSource.README = RelationField("readme")
 SAPBWInfoSource.SAP_BW_INFO_AREA = RelationField("sapBwInfoArea")
 SAPBWInfoSource.SAP_BW_INFO_SOURCE_FIELDS = RelationField("sapBwInfoSourceFields")
+SAPBWInfoSource.SMUS_LINKED_PUBLISHED_ASSETS = RelationField(
+    "smusLinkedPublishedAssets"
+)
 SAPBWInfoSource.SCHEMA_REGISTRY_SUBJECTS = RelationField("schemaRegistrySubjects")
 SAPBWInfoSource.SODA_CHECKS = RelationField("sodaChecks")
 SAPBWInfoSource.INPUT_TO_SPARK_JOBS = RelationField("inputToSparkJobs")

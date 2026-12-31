@@ -50,6 +50,9 @@ from .partial_related import RelatedPartialField, RelatedPartialObject
 from .process_related import RelatedProcess
 from .referenceable_related import RelatedReferenceable
 from .resource_related import RelatedFile, RelatedLink, RelatedReadme
+from .sage_maker_unified_studio_related import (
+    RelatedSageMakerUnifiedStudioPublishedAsset,
+)
 from .sapbw_related import RelatedSAPBWDataSource, RelatedSAPBWDataSourceField
 from .schema_registry_related import RelatedSchemaRegistrySubject
 from .soda_related import RelatedSodaCheck
@@ -113,6 +116,7 @@ class SAPBWDataSource(Asset):
     LINKS: ClassVar[Any] = None
     README: ClassVar[Any] = None
     SAP_BW_DATA_SOURCE_FIELDS: ClassVar[Any] = None
+    SMUS_LINKED_PUBLISHED_ASSETS: ClassVar[Any] = None
     SCHEMA_REGISTRY_SUBJECTS: ClassVar[Any] = None
     SODA_CHECKS: ClassVar[Any] = None
     INPUT_TO_SPARK_JOBS: ClassVar[Any] = None
@@ -268,6 +272,11 @@ class SAPBWDataSource(Asset):
         List[RelatedSAPBWDataSourceField], None, UnsetType
     ] = UNSET
     """Fields in this DataSource."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
@@ -558,6 +567,11 @@ class SAPBWDataSourceRelationshipAttributes(AssetRelationshipAttributes):
     ] = UNSET
     """Fields in this DataSource."""
 
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
+
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
     ] = UNSET
@@ -624,6 +638,7 @@ _SAPBW_DATA_SOURCE_REL_FIELDS: List[str] = [
     "links",
     "readme",
     "sap_bw_data_source_fields",
+    "smus_linked_published_assets",
     "schema_registry_subjects",
     "soda_checks",
     "input_to_spark_jobs",
@@ -869,6 +884,9 @@ SAPBWDataSource.FILES = RelationField("files")
 SAPBWDataSource.LINKS = RelationField("links")
 SAPBWDataSource.README = RelationField("readme")
 SAPBWDataSource.SAP_BW_DATA_SOURCE_FIELDS = RelationField("sapBwDataSourceFields")
+SAPBWDataSource.SMUS_LINKED_PUBLISHED_ASSETS = RelationField(
+    "smusLinkedPublishedAssets"
+)
 SAPBWDataSource.SCHEMA_REGISTRY_SUBJECTS = RelationField("schemaRegistrySubjects")
 SAPBWDataSource.SODA_CHECKS = RelationField("sodaChecks")
 SAPBWDataSource.INPUT_TO_SPARK_JOBS = RelationField("inputToSparkJobs")

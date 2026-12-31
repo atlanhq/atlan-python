@@ -10,6 +10,7 @@ This module provides convenient imports for all Fabric types and their Related v
 
 from .fabric import Fabric
 from .fabric_activity import FabricActivity
+from .fabric_app import FabricApp
 from .fabric_dashboard import FabricDashboard
 from .fabric_data_pipeline import FabricDataPipeline
 from .fabric_dataflow import FabricDataflow
@@ -18,6 +19,7 @@ from .fabric_page import FabricPage
 from .fabric_related import (
     RelatedFabric,
     RelatedFabricActivity,
+    RelatedFabricApp,
     RelatedFabricDashboard,
     RelatedFabricDataflow,
     RelatedFabricDataflowEntityColumn,
@@ -42,6 +44,7 @@ from .fabric_workspace import FabricWorkspace
 __all__ = [
     "Fabric",
     "FabricActivity",
+    "FabricApp",
     "FabricDashboard",
     "FabricDataPipeline",
     "FabricDataflow",
@@ -56,6 +59,7 @@ __all__ = [
     "FabricWorkspace",
     "RelatedFabric",
     "RelatedFabricActivity",
+    "RelatedFabricApp",
     "RelatedFabricDashboard",
     "RelatedFabricDataPipeline",
     "RelatedFabricDataflow",

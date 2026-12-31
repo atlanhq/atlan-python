@@ -51,6 +51,9 @@ from .partial_related import RelatedPartialField, RelatedPartialObject
 from .process_related import RelatedProcess
 from .referenceable_related import RelatedReferenceable
 from .resource_related import RelatedFile, RelatedLink, RelatedReadme
+from .sage_maker_unified_studio_related import (
+    RelatedSageMakerUnifiedStudioPublishedAsset,
+)
 from .schema_registry_related import RelatedSchemaRegistrySubject
 from .soda_related import RelatedSodaCheck
 from .spark_related import RelatedSparkJob
@@ -99,19 +102,20 @@ class Fivetran(Asset):
     FILES: ClassVar[Any] = None
     LINKS: ClassVar[Any] = None
     README: ClassVar[Any] = None
+    SMUS_LINKED_PUBLISHED_ASSETS: ClassVar[Any] = None
     SCHEMA_REGISTRY_SUBJECTS: ClassVar[Any] = None
     SODA_CHECKS: ClassVar[Any] = None
     INPUT_TO_SPARK_JOBS: ClassVar[Any] = None
     OUTPUT_FROM_SPARK_JOBS: ClassVar[Any] = None
 
     fivetran_workflow_name: Union[str, None, UnsetType] = UNSET
-    """Name of the atlan fivetran workflow that updated this asset"""
+    """Name of the atlan fivetran workflow that updated this asset."""
 
     fivetran_last_sync_status: Union[str, None, UnsetType] = UNSET
     """Status of the latest sync on Fivetran."""
 
     fivetran_last_sync_records_updated: Union[int, None, UnsetType] = UNSET
-    """Number of records updated in the latest sync on Fivetran"""
+    """Number of records updated in the latest sync on Fivetran."""
 
     catalog_dataset_guid: Union[str, None, UnsetType] = UNSET
     """Unique identifier of the dataset this asset belongs to."""
@@ -210,6 +214,11 @@ class Fivetran(Asset):
 
     readme: Union[RelatedReadme, None, UnsetType] = UNSET
     """README that is linked to this asset."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
@@ -344,13 +353,13 @@ class FivetranAttributes(AssetAttributes):
     """Fivetran-specific attributes for nested API format."""
 
     fivetran_workflow_name: Union[str, None, UnsetType] = UNSET
-    """Name of the atlan fivetran workflow that updated this asset"""
+    """Name of the atlan fivetran workflow that updated this asset."""
 
     fivetran_last_sync_status: Union[str, None, UnsetType] = UNSET
     """Status of the latest sync on Fivetran."""
 
     fivetran_last_sync_records_updated: Union[int, None, UnsetType] = UNSET
-    """Number of records updated in the latest sync on Fivetran"""
+    """Number of records updated in the latest sync on Fivetran."""
 
     catalog_dataset_guid: Union[str, None, UnsetType] = UNSET
     """Unique identifier of the dataset this asset belongs to."""
@@ -454,6 +463,11 @@ class FivetranRelationshipAttributes(AssetRelationshipAttributes):
     readme: Union[RelatedReadme, None, UnsetType] = UNSET
     """README that is linked to this asset."""
 
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
+
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
     ] = UNSET
@@ -517,6 +531,7 @@ _FIVETRAN_REL_FIELDS: List[str] = [
     "files",
     "links",
     "readme",
+    "smus_linked_published_assets",
     "schema_registry_subjects",
     "soda_checks",
     "input_to_spark_jobs",
@@ -696,6 +711,7 @@ Fivetran.USER_DEF_RELATIONSHIP_FROM = RelationField("userDefRelationshipFrom")
 Fivetran.FILES = RelationField("files")
 Fivetran.LINKS = RelationField("links")
 Fivetran.README = RelationField("readme")
+Fivetran.SMUS_LINKED_PUBLISHED_ASSETS = RelationField("smusLinkedPublishedAssets")
 Fivetran.SCHEMA_REGISTRY_SUBJECTS = RelationField("schemaRegistrySubjects")
 Fivetran.SODA_CHECKS = RelationField("sodaChecks")
 Fivetran.INPUT_TO_SPARK_JOBS = RelationField("inputToSparkJobs")

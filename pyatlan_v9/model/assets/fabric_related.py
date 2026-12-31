@@ -33,6 +33,7 @@ __all__ = [
     "RelatedFabricPage",
     "RelatedFabricActivity",
     "RelatedFabricVisual",
+    "RelatedFabricApp",
 ]
 
 
@@ -324,3 +325,19 @@ class RelatedFabricVisual(RelatedFabric):
         RelatedReferenceable.__post_init__(self)
         if self.type_name is UNSET:
             self.type_name = "FabricVisual"
+
+
+class RelatedFabricApp(RelatedFabric):
+    """
+    Related entity reference for FabricApp assets.
+
+    Extends RelatedFabric with FabricApp-specific attributes.
+    """
+
+    # type_name inherited from parent with default=UNSET
+    # __post_init__ sets it to "FabricApp" so it serializes correctly
+
+    def __post_init__(self) -> None:
+        RelatedReferenceable.__post_init__(self)
+        if self.type_name is UNSET:
+            self.type_name = "FabricApp"

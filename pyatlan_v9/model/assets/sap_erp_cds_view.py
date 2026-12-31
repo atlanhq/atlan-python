@@ -50,6 +50,9 @@ from .partial_related import RelatedPartialField, RelatedPartialObject
 from .process_related import RelatedProcess
 from .referenceable_related import RelatedReferenceable
 from .resource_related import RelatedFile, RelatedLink, RelatedReadme
+from .sage_maker_unified_studio_related import (
+    RelatedSageMakerUnifiedStudioPublishedAsset,
+)
 from .sap_related import (
     RelatedSapErpCdsView,
     RelatedSapErpColumn,
@@ -112,6 +115,7 @@ class SapErpCdsView(Asset):
     README: ClassVar[Any] = None
     SAP_ERP_COMPONENT: ClassVar[Any] = None
     SAP_ERP_COLUMNS: ClassVar[Any] = None
+    SMUS_LINKED_PUBLISHED_ASSETS: ClassVar[Any] = None
     SCHEMA_REGISTRY_SUBJECTS: ClassVar[Any] = None
     SODA_CHECKS: ClassVar[Any] = None
     INPUT_TO_SPARK_JOBS: ClassVar[Any] = None
@@ -250,6 +254,11 @@ class SapErpCdsView(Asset):
 
     sap_erp_columns: Union[List[RelatedSapErpColumn], None, UnsetType] = UNSET
     """SAP ERP Columns that exist within this CDS view."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
@@ -521,6 +530,11 @@ class SapErpCdsViewRelationshipAttributes(AssetRelationshipAttributes):
     sap_erp_columns: Union[List[RelatedSapErpColumn], None, UnsetType] = UNSET
     """SAP ERP Columns that exist within this CDS view."""
 
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
+
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
     ] = UNSET
@@ -588,6 +602,7 @@ _SAP_ERP_CDS_VIEW_REL_FIELDS: List[str] = [
     "readme",
     "sap_erp_component",
     "sap_erp_columns",
+    "smus_linked_published_assets",
     "schema_registry_subjects",
     "soda_checks",
     "input_to_spark_jobs",
@@ -800,6 +815,7 @@ SapErpCdsView.LINKS = RelationField("links")
 SapErpCdsView.README = RelationField("readme")
 SapErpCdsView.SAP_ERP_COMPONENT = RelationField("sapErpComponent")
 SapErpCdsView.SAP_ERP_COLUMNS = RelationField("sapErpColumns")
+SapErpCdsView.SMUS_LINKED_PUBLISHED_ASSETS = RelationField("smusLinkedPublishedAssets")
 SapErpCdsView.SCHEMA_REGISTRY_SUBJECTS = RelationField("schemaRegistrySubjects")
 SapErpCdsView.SODA_CHECKS = RelationField("sodaChecks")
 SapErpCdsView.INPUT_TO_SPARK_JOBS = RelationField("inputToSparkJobs")
