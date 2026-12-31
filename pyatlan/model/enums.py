@@ -283,6 +283,8 @@ class AtlanConnectorType(str, Enum, metaclass=utils.ExtendableEnumMeta):
         "generic-openlineage",
         AtlanConnectionCategory.DATA_PROCESSING,
     )
+    FLINK_OPENLINEAGE = ("flink-openlineage", AtlanConnectionCategory.DATA_PROCESSING)
+    MATILLION_OPENLINEAGE = ("matillion-openlineage", AtlanConnectionCategory.ELT)
     DATAFLOW = ("dataflow", AtlanConnectionCategory.ELT)
     QLIKSENSE = ("qlik-sense", AtlanConnectionCategory.BI)
     KAFKA = ("kafka", AtlanConnectionCategory.EVENT_BUS)
