@@ -55,6 +55,9 @@ from .process_related import RelatedProcess
 from .referenceable_related import RelatedReferenceable
 from .resource_related import RelatedFile, RelatedLink, RelatedReadme
 from .s3_related import RelatedS3Bucket, RelatedS3Object, RelatedS3Prefix
+from .sage_maker_unified_studio_related import (
+    RelatedSageMakerUnifiedStudioPublishedAsset,
+)
 from .schema_registry_related import RelatedSchemaRegistrySubject
 from .soda_related import RelatedSodaCheck
 from .spark_related import RelatedSparkJob
@@ -128,6 +131,7 @@ class S3Object(Asset):
     README: ClassVar[Any] = None
     BUCKET: ClassVar[Any] = None
     S3_PREFIX: ClassVar[Any] = None
+    SMUS_LINKED_PUBLISHED_ASSETS: ClassVar[Any] = None
     SCHEMA_REGISTRY_SUBJECTS: ClassVar[Any] = None
     SODA_CHECKS: ClassVar[Any] = None
     INPUT_TO_SPARK_JOBS: ClassVar[Any] = None
@@ -314,6 +318,11 @@ class S3Object(Asset):
 
     s3_prefix: Union[RelatedS3Prefix, None, UnsetType] = UNSET
     """S3 prefix that contains the object."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
@@ -805,6 +814,11 @@ class S3ObjectRelationshipAttributes(AssetRelationshipAttributes):
     s3_prefix: Union[RelatedS3Prefix, None, UnsetType] = UNSET
     """S3 prefix that contains the object."""
 
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
+
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
     ] = UNSET
@@ -870,6 +884,7 @@ _S3_OBJECT_REL_FIELDS: List[str] = [
     "readme",
     "bucket",
     "s3_prefix",
+    "smus_linked_published_assets",
     "schema_registry_subjects",
     "soda_checks",
     "input_to_spark_jobs",
@@ -1140,6 +1155,7 @@ S3Object.LINKS = RelationField("links")
 S3Object.README = RelationField("readme")
 S3Object.BUCKET = RelationField("bucket")
 S3Object.S3_PREFIX = RelationField("s3Prefix")
+S3Object.SMUS_LINKED_PUBLISHED_ASSETS = RelationField("smusLinkedPublishedAssets")
 S3Object.SCHEMA_REGISTRY_SUBJECTS = RelationField("schemaRegistrySubjects")
 S3Object.SODA_CHECKS = RelationField("sodaChecks")
 S3Object.INPUT_TO_SPARK_JOBS = RelationField("inputToSparkJobs")

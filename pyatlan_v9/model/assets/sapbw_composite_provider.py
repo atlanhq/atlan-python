@@ -51,6 +51,9 @@ from .partial_related import RelatedPartialField, RelatedPartialObject
 from .process_related import RelatedProcess
 from .referenceable_related import RelatedReferenceable
 from .resource_related import RelatedFile, RelatedLink, RelatedReadme
+from .sage_maker_unified_studio_related import (
+    RelatedSageMakerUnifiedStudioPublishedAsset,
+)
 from .sapbw_related import (
     RelatedSAPBWADSO,
     RelatedSAPBWCompositeProvider,
@@ -119,6 +122,7 @@ class SAPBWCompositeProvider(Asset):
     SAP_BW_INFO_AREA: ClassVar[Any] = None
     SAP_BW_COMPOSITE_PROVIDER_FIELDS: ClassVar[Any] = None
     SAP_BW_ADSOS: ClassVar[Any] = None
+    SMUS_LINKED_PUBLISHED_ASSETS: ClassVar[Any] = None
     SCHEMA_REGISTRY_SUBJECTS: ClassVar[Any] = None
     SODA_CHECKS: ClassVar[Any] = None
     INPUT_TO_SPARK_JOBS: ClassVar[Any] = None
@@ -274,6 +278,11 @@ class SAPBWCompositeProvider(Asset):
 
     sap_bw_adsos: Union[List[RelatedSAPBWADSO], None, UnsetType] = UNSET
     """ADSOs composing this CompositeProvider."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
@@ -580,6 +589,11 @@ class SAPBWCompositeProviderRelationshipAttributes(AssetRelationshipAttributes):
     sap_bw_adsos: Union[List[RelatedSAPBWADSO], None, UnsetType] = UNSET
     """ADSOs composing this CompositeProvider."""
 
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
+
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
     ] = UNSET
@@ -648,6 +662,7 @@ _SAPBW_COMPOSITE_PROVIDER_REL_FIELDS: List[str] = [
     "sap_bw_info_area",
     "sap_bw_composite_provider_fields",
     "sap_bw_adsos",
+    "smus_linked_published_assets",
     "schema_registry_subjects",
     "soda_checks",
     "input_to_spark_jobs",
@@ -912,6 +927,9 @@ SAPBWCompositeProvider.SAP_BW_COMPOSITE_PROVIDER_FIELDS = RelationField(
     "sapBwCompositeProviderFields"
 )
 SAPBWCompositeProvider.SAP_BW_ADSOS = RelationField("sapBwAdsos")
+SAPBWCompositeProvider.SMUS_LINKED_PUBLISHED_ASSETS = RelationField(
+    "smusLinkedPublishedAssets"
+)
 SAPBWCompositeProvider.SCHEMA_REGISTRY_SUBJECTS = RelationField(
     "schemaRegistrySubjects"
 )

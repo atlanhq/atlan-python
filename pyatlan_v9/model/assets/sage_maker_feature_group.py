@@ -54,6 +54,9 @@ from .process_related import RelatedProcess
 from .referenceable_related import RelatedReferenceable
 from .resource_related import RelatedFile, RelatedLink, RelatedReadme
 from .sage_maker_related import RelatedSageMakerFeature, RelatedSageMakerFeatureGroup
+from .sage_maker_unified_studio_related import (
+    RelatedSageMakerUnifiedStudioPublishedAsset,
+)
 from .schema_registry_related import RelatedSchemaRegistrySubject
 from .soda_related import RelatedSodaCheck
 from .spark_related import RelatedSparkJob
@@ -123,6 +126,7 @@ class SageMakerFeatureGroup(Asset):
     LINKS: ClassVar[Any] = None
     README: ClassVar[Any] = None
     SAGE_MAKER_FEATURES: ClassVar[Any] = None
+    SMUS_LINKED_PUBLISHED_ASSETS: ClassVar[Any] = None
     SCHEMA_REGISTRY_SUBJECTS: ClassVar[Any] = None
     SODA_CHECKS: ClassVar[Any] = None
     INPUT_TO_SPARK_JOBS: ClassVar[Any] = None
@@ -311,6 +315,11 @@ class SageMakerFeatureGroup(Asset):
 
     sage_maker_features: Union[List[RelatedSageMakerFeature], None, UnsetType] = UNSET
     """Features that are defined within the SageMaker Feature Group."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
@@ -677,6 +686,11 @@ class SageMakerFeatureGroupRelationshipAttributes(AssetRelationshipAttributes):
     sage_maker_features: Union[List[RelatedSageMakerFeature], None, UnsetType] = UNSET
     """Features that are defined within the SageMaker Feature Group."""
 
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
+
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
     ] = UNSET
@@ -743,6 +757,7 @@ _SAGE_MAKER_FEATURE_GROUP_REL_FIELDS: List[str] = [
     "links",
     "readme",
     "sage_maker_features",
+    "smus_linked_published_assets",
     "schema_registry_subjects",
     "soda_checks",
     "input_to_spark_jobs",
@@ -1065,6 +1080,9 @@ SageMakerFeatureGroup.FILES = RelationField("files")
 SageMakerFeatureGroup.LINKS = RelationField("links")
 SageMakerFeatureGroup.README = RelationField("readme")
 SageMakerFeatureGroup.SAGE_MAKER_FEATURES = RelationField("sageMakerFeatures")
+SageMakerFeatureGroup.SMUS_LINKED_PUBLISHED_ASSETS = RelationField(
+    "smusLinkedPublishedAssets"
+)
 SageMakerFeatureGroup.SCHEMA_REGISTRY_SUBJECTS = RelationField("schemaRegistrySubjects")
 SageMakerFeatureGroup.SODA_CHECKS = RelationField("sodaChecks")
 SageMakerFeatureGroup.INPUT_TO_SPARK_JOBS = RelationField("inputToSparkJobs")

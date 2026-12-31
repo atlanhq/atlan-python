@@ -42,6 +42,7 @@ from .data_contract_related import RelatedDataContract
 from .data_mesh_related import RelatedDataProduct
 from .data_quality_related import RelatedDataQualityRule, RelatedMetric
 from .fabric_related import (
+    RelatedFabricApp,
     RelatedFabricDashboard,
     RelatedFabricDataflow,
     RelatedFabricDataPipeline,
@@ -58,6 +59,9 @@ from .partial_related import RelatedPartialField, RelatedPartialObject
 from .process_related import RelatedProcess
 from .referenceable_related import RelatedReferenceable
 from .resource_related import RelatedFile, RelatedLink, RelatedReadme
+from .sage_maker_unified_studio_related import (
+    RelatedSageMakerUnifiedStudioPublishedAsset,
+)
 from .schema_registry_related import RelatedSchemaRegistrySubject
 from .soda_related import RelatedSodaCheck
 from .spark_related import RelatedSparkJob
@@ -95,6 +99,7 @@ class FabricWorkspace(Asset):
     DQ_REFERENCE_DATASET_RULES: ClassVar[Any] = None
     FABRIC_DATABASES: ClassVar[Any] = None
     FABRIC_DASHBOARDS: ClassVar[Any] = None
+    FABRIC_APPS: ClassVar[Any] = None
     FABRIC_DATAFLOWS: ClassVar[Any] = None
     FABRIC_DATA_PIPELINES: ClassVar[Any] = None
     FABRIC_REPORTS: ClassVar[Any] = None
@@ -113,6 +118,7 @@ class FabricWorkspace(Asset):
     FILES: ClassVar[Any] = None
     LINKS: ClassVar[Any] = None
     README: ClassVar[Any] = None
+    SMUS_LINKED_PUBLISHED_ASSETS: ClassVar[Any] = None
     SCHEMA_REGISTRY_SUBJECTS: ClassVar[Any] = None
     SODA_CHECKS: ClassVar[Any] = None
     INPUT_TO_SPARK_JOBS: ClassVar[Any] = None
@@ -185,6 +191,9 @@ class FabricWorkspace(Asset):
     fabric_dashboards: Union[List[RelatedFabricDashboard], None, UnsetType] = UNSET
     """Individual dashboards contained in the workspace."""
 
+    fabric_apps: Union[List[RelatedFabricApp], None, UnsetType] = UNSET
+    """Individual apps contained in the workspace."""
+
     fabric_dataflows: Union[List[RelatedFabricDataflow], None, UnsetType] = UNSET
     """Individual dataflows contained in the workspace."""
 
@@ -246,6 +255,11 @@ class FabricWorkspace(Asset):
 
     readme: Union[RelatedReadme, None, UnsetType] = UNSET
     """README that is linked to this asset."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
@@ -452,6 +466,9 @@ class FabricWorkspaceRelationshipAttributes(AssetRelationshipAttributes):
     fabric_dashboards: Union[List[RelatedFabricDashboard], None, UnsetType] = UNSET
     """Individual dashboards contained in the workspace."""
 
+    fabric_apps: Union[List[RelatedFabricApp], None, UnsetType] = UNSET
+    """Individual apps contained in the workspace."""
+
     fabric_dataflows: Union[List[RelatedFabricDataflow], None, UnsetType] = UNSET
     """Individual dataflows contained in the workspace."""
 
@@ -514,6 +531,11 @@ class FabricWorkspaceRelationshipAttributes(AssetRelationshipAttributes):
     readme: Union[RelatedReadme, None, UnsetType] = UNSET
     """README that is linked to this asset."""
 
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
+
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
     ] = UNSET
@@ -567,6 +589,7 @@ _FABRIC_WORKSPACE_REL_FIELDS: List[str] = [
     "dq_reference_dataset_rules",
     "fabric_databases",
     "fabric_dashboards",
+    "fabric_apps",
     "fabric_dataflows",
     "fabric_data_pipelines",
     "fabric_reports",
@@ -585,6 +608,7 @@ _FABRIC_WORKSPACE_REL_FIELDS: List[str] = [
     "files",
     "links",
     "readme",
+    "smus_linked_published_assets",
     "schema_registry_subjects",
     "soda_checks",
     "input_to_spark_jobs",
@@ -760,6 +784,7 @@ FabricWorkspace.DQ_BASE_DATASET_RULES = RelationField("dqBaseDatasetRules")
 FabricWorkspace.DQ_REFERENCE_DATASET_RULES = RelationField("dqReferenceDatasetRules")
 FabricWorkspace.FABRIC_DATABASES = RelationField("fabricDatabases")
 FabricWorkspace.FABRIC_DASHBOARDS = RelationField("fabricDashboards")
+FabricWorkspace.FABRIC_APPS = RelationField("fabricApps")
 FabricWorkspace.FABRIC_DATAFLOWS = RelationField("fabricDataflows")
 FabricWorkspace.FABRIC_DATA_PIPELINES = RelationField("fabricDataPipelines")
 FabricWorkspace.FABRIC_REPORTS = RelationField("fabricReports")
@@ -780,6 +805,9 @@ FabricWorkspace.USER_DEF_RELATIONSHIP_FROM = RelationField("userDefRelationshipF
 FabricWorkspace.FILES = RelationField("files")
 FabricWorkspace.LINKS = RelationField("links")
 FabricWorkspace.README = RelationField("readme")
+FabricWorkspace.SMUS_LINKED_PUBLISHED_ASSETS = RelationField(
+    "smusLinkedPublishedAssets"
+)
 FabricWorkspace.SCHEMA_REGISTRY_SUBJECTS = RelationField("schemaRegistrySubjects")
 FabricWorkspace.SODA_CHECKS = RelationField("sodaChecks")
 FabricWorkspace.INPUT_TO_SPARK_JOBS = RelationField("inputToSparkJobs")

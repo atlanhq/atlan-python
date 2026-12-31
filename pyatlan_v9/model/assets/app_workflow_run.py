@@ -52,6 +52,9 @@ from .partial_related import RelatedPartialField, RelatedPartialObject
 from .process_related import RelatedProcess
 from .referenceable_related import RelatedReferenceable
 from .resource_related import RelatedFile, RelatedLink, RelatedReadme
+from .sage_maker_unified_studio_related import (
+    RelatedSageMakerUnifiedStudioPublishedAsset,
+)
 from .schema_registry_related import RelatedSchemaRegistrySubject
 from .soda_related import RelatedSodaCheck
 from .spark_related import RelatedSparkJob
@@ -72,6 +75,7 @@ class AppWorkflowRun(Asset):
     APP_WORKFLOW_RUN_STARTED_AT: ClassVar[Any] = None
     APP_WORKFLOW_RUN_STARTED_BY: ClassVar[Any] = None
     APP_WORKFLOW_RUN_STOPPED_BY: ClassVar[Any] = None
+    APP_WORKFLOW_RUN_IDENTITY_ID: ClassVar[Any] = None
     APP_WORKFLOW_RUN_COMPLETED_AT: ClassVar[Any] = None
     APP_WORKFLOW_RUN_OUTPUTS: ClassVar[Any] = None
     APP_WORKFLOW_RUN_STEPS: ClassVar[Any] = None
@@ -119,6 +123,7 @@ class AppWorkflowRun(Asset):
     FILES: ClassVar[Any] = None
     LINKS: ClassVar[Any] = None
     README: ClassVar[Any] = None
+    SMUS_LINKED_PUBLISHED_ASSETS: ClassVar[Any] = None
     SCHEMA_REGISTRY_SUBJECTS: ClassVar[Any] = None
     SODA_CHECKS: ClassVar[Any] = None
     INPUT_TO_SPARK_JOBS: ClassVar[Any] = None
@@ -138,6 +143,9 @@ class AppWorkflowRun(Asset):
 
     app_workflow_run_stopped_by: Union[str, None, UnsetType] = UNSET
     """Username of the user who stopped the workflow run."""
+
+    app_workflow_run_identity_id: Union[str, None, UnsetType] = UNSET
+    """ID of the identity this run acted as: a user's ID, or the client ID of a shared identity such as app-system-identity. Empty when no identity was recorded."""
 
     app_workflow_run_completed_at: Union[int, None, UnsetType] = UNSET
     """Timestamp when the workflow run finished execution."""
@@ -288,6 +296,11 @@ class AppWorkflowRun(Asset):
     readme: Union[RelatedReadme, None, UnsetType] = UNSET
     """README that is linked to this asset."""
 
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
+
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
     ] = UNSET
@@ -434,6 +447,9 @@ class AppWorkflowRunAttributes(AssetAttributes):
 
     app_workflow_run_stopped_by: Union[str, None, UnsetType] = UNSET
     """Username of the user who stopped the workflow run."""
+
+    app_workflow_run_identity_id: Union[str, None, UnsetType] = UNSET
+    """ID of the identity this run acted as: a user's ID, or the client ID of a shared identity such as app-system-identity. Empty when no identity was recorded."""
 
     app_workflow_run_completed_at: Union[int, None, UnsetType] = UNSET
     """Timestamp when the workflow run finished execution."""
@@ -588,6 +604,11 @@ class AppWorkflowRunRelationshipAttributes(AssetRelationshipAttributes):
     readme: Union[RelatedReadme, None, UnsetType] = UNSET
     """README that is linked to this asset."""
 
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
+
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
     ] = UNSET
@@ -654,6 +675,7 @@ _APP_WORKFLOW_RUN_REL_FIELDS: List[str] = [
     "files",
     "links",
     "readme",
+    "smus_linked_published_assets",
     "schema_registry_subjects",
     "soda_checks",
     "input_to_spark_jobs",
@@ -671,6 +693,7 @@ def _populate_app_workflow_run_attrs(
     attrs.app_workflow_run_started_at = obj.app_workflow_run_started_at
     attrs.app_workflow_run_started_by = obj.app_workflow_run_started_by
     attrs.app_workflow_run_stopped_by = obj.app_workflow_run_stopped_by
+    attrs.app_workflow_run_identity_id = obj.app_workflow_run_identity_id
     attrs.app_workflow_run_completed_at = obj.app_workflow_run_completed_at
     attrs.app_workflow_run_outputs = obj.app_workflow_run_outputs
     attrs.app_workflow_run_steps = obj.app_workflow_run_steps
@@ -702,6 +725,7 @@ def _extract_app_workflow_run_attrs(attrs: AppWorkflowRunAttributes) -> dict:
     result["app_workflow_run_started_at"] = attrs.app_workflow_run_started_at
     result["app_workflow_run_started_by"] = attrs.app_workflow_run_started_by
     result["app_workflow_run_stopped_by"] = attrs.app_workflow_run_stopped_by
+    result["app_workflow_run_identity_id"] = attrs.app_workflow_run_identity_id
     result["app_workflow_run_completed_at"] = attrs.app_workflow_run_completed_at
     result["app_workflow_run_outputs"] = attrs.app_workflow_run_outputs
     result["app_workflow_run_steps"] = attrs.app_workflow_run_steps
@@ -869,6 +893,9 @@ AppWorkflowRun.APP_WORKFLOW_RUN_STARTED_BY = KeywordField(
 AppWorkflowRun.APP_WORKFLOW_RUN_STOPPED_BY = KeywordField(
     "appWorkflowRunStoppedBy", "appWorkflowRunStoppedBy"
 )
+AppWorkflowRun.APP_WORKFLOW_RUN_IDENTITY_ID = KeywordField(
+    "appWorkflowRunIdentityId", "appWorkflowRunIdentityId"
+)
 AppWorkflowRun.APP_WORKFLOW_RUN_COMPLETED_AT = NumericField(
     "appWorkflowRunCompletedAt", "appWorkflowRunCompletedAt"
 )
@@ -956,6 +983,7 @@ AppWorkflowRun.USER_DEF_RELATIONSHIP_FROM = RelationField("userDefRelationshipFr
 AppWorkflowRun.FILES = RelationField("files")
 AppWorkflowRun.LINKS = RelationField("links")
 AppWorkflowRun.README = RelationField("readme")
+AppWorkflowRun.SMUS_LINKED_PUBLISHED_ASSETS = RelationField("smusLinkedPublishedAssets")
 AppWorkflowRun.SCHEMA_REGISTRY_SUBJECTS = RelationField("schemaRegistrySubjects")
 AppWorkflowRun.SODA_CHECKS = RelationField("sodaChecks")
 AppWorkflowRun.INPUT_TO_SPARK_JOBS = RelationField("inputToSparkJobs")

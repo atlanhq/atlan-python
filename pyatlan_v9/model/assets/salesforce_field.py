@@ -52,6 +52,9 @@ from .partial_related import RelatedPartialField, RelatedPartialObject
 from .process_related import RelatedProcess
 from .referenceable_related import RelatedReferenceable
 from .resource_related import RelatedFile, RelatedLink, RelatedReadme
+from .sage_maker_unified_studio_related import (
+    RelatedSageMakerUnifiedStudioPublishedAsset,
+)
 from .salesforce_related import RelatedSalesforceField, RelatedSalesforceObject
 from .schema_registry_related import RelatedSchemaRegistrySubject
 from .soda_related import RelatedSodaCheck
@@ -116,6 +119,7 @@ class SalesforceField(Asset):
     FILES: ClassVar[Any] = None
     LINKS: ClassVar[Any] = None
     README: ClassVar[Any] = None
+    SMUS_LINKED_PUBLISHED_ASSETS: ClassVar[Any] = None
     OBJECT: ClassVar[Any] = None
     LOOKUP_OBJECTS: ClassVar[Any] = None
     SCHEMA_REGISTRY_SUBJECTS: ClassVar[Any] = None
@@ -274,6 +278,11 @@ class SalesforceField(Asset):
 
     readme: Union[RelatedReadme, None, UnsetType] = UNSET
     """README that is linked to this asset."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     object: Union[RelatedSalesforceObject, None, UnsetType] = UNSET
     """Object in which this field exists."""
@@ -627,6 +636,11 @@ class SalesforceFieldRelationshipAttributes(AssetRelationshipAttributes):
     readme: Union[RelatedReadme, None, UnsetType] = UNSET
     """README that is linked to this asset."""
 
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
+
     object: Union[RelatedSalesforceObject, None, UnsetType] = UNSET
     """Object in which this field exists."""
 
@@ -698,6 +712,7 @@ _SALESFORCE_FIELD_REL_FIELDS: List[str] = [
     "files",
     "links",
     "readme",
+    "smus_linked_published_assets",
     "object",
     "lookup_objects",
     "schema_registry_subjects",
@@ -942,6 +957,9 @@ SalesforceField.USER_DEF_RELATIONSHIP_FROM = RelationField("userDefRelationshipF
 SalesforceField.FILES = RelationField("files")
 SalesforceField.LINKS = RelationField("links")
 SalesforceField.README = RelationField("readme")
+SalesforceField.SMUS_LINKED_PUBLISHED_ASSETS = RelationField(
+    "smusLinkedPublishedAssets"
+)
 SalesforceField.OBJECT = RelationField("object")
 SalesforceField.LOOKUP_OBJECTS = RelationField("lookupObjects")
 SalesforceField.SCHEMA_REGISTRY_SUBJECTS = RelationField("schemaRegistrySubjects")

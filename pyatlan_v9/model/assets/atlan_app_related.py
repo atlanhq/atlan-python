@@ -11,7 +11,7 @@ These classes are used for relationship attributes to reference related entities
 
 from __future__ import annotations
 
-from typing import Any, Dict, Union
+from typing import Any, Dict, List, Union
 
 import msgspec
 from msgspec import UNSET, UnsetType
@@ -189,6 +189,15 @@ class RelatedAtlanAppWorkflow(RelatedAtlanApp):
 
     atlan_app_workflow_runtime_mode: Union[str, None, UnsetType] = UNSET
     """Execution runtime for this workflow's runs (SDR or DIRECT). Set at workflow save and constant across the workflow's runs."""
+
+    atlan_app_workflow_private_link_id: Union[str, None, UnsetType] = UNSET
+    """Id of the private link (PrivateLink asset id, the 7-character part of its qualifiedName default/private-link/{id}) this workflow connects through. Empty when the workflow does not use a private link."""
+
+    atlan_app_workflow_search_keys: Union[List[str], None, UnsetType] = UNSET
+    """Search tokens for this workflow version, each in key=value form, for example app=databricks or connection=default/databricks/123. The automation engine derives some keys from the DAG and publishers may declare their own. A keyword field matches whole tokens, so a term query finds one key and value and a prefix query on key= finds any value of a key. New keys need no typedef change."""
+
+    atlan_app_workflow_role_trust_id: Union[str, None, UnsetType] = UNSET
+    """Id of the role trust (the 7-character id of the IAM role setup in the Heracles role trust store) this workflow assumes its AWS role through. Empty when the workflow does not use a role trust."""
 
     def __post_init__(self) -> None:
         RelatedReferenceable.__post_init__(self)

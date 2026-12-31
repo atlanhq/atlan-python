@@ -50,6 +50,9 @@ from .partial_related import RelatedPartialField, RelatedPartialObject
 from .process_related import RelatedProcess
 from .referenceable_related import RelatedReferenceable
 from .resource_related import RelatedFile, RelatedLink, RelatedReadme
+from .sage_maker_unified_studio_related import (
+    RelatedSageMakerUnifiedStudioPublishedAsset,
+)
 from .sap_related import RelatedSAPColumnProcess
 from .sapbw_related import RelatedSAPBWDTP, RelatedSAPBWTransformation
 from .schema_registry_related import RelatedSchemaRegistrySubject
@@ -113,6 +116,7 @@ class SAPBWTransformation(Asset):
     README: ClassVar[Any] = None
     SAP_BW_DTPS: ClassVar[Any] = None
     SAP_BW_COLUMN_PROCESSES: ClassVar[Any] = None
+    SMUS_LINKED_PUBLISHED_ASSETS: ClassVar[Any] = None
     SCHEMA_REGISTRY_SUBJECTS: ClassVar[Any] = None
     SODA_CHECKS: ClassVar[Any] = None
     INPUT_TO_SPARK_JOBS: ClassVar[Any] = None
@@ -265,6 +269,11 @@ class SAPBWTransformation(Asset):
         UNSET
     )
     """SAPColumnProcess entities derived from this Transformation."""
+
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
 
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
@@ -552,6 +561,11 @@ class SAPBWTransformationRelationshipAttributes(AssetRelationshipAttributes):
     )
     """SAPColumnProcess entities derived from this Transformation."""
 
+    smus_linked_published_assets: Union[
+        List[RelatedSageMakerUnifiedStudioPublishedAsset], None, UnsetType
+    ] = UNSET
+    """SageMaker Unified Studio published assets built from this asset."""
+
     schema_registry_subjects: Union[
         List[RelatedSchemaRegistrySubject], None, UnsetType
     ] = UNSET
@@ -619,6 +633,7 @@ _SAPBW_TRANSFORMATION_REL_FIELDS: List[str] = [
     "readme",
     "sap_bw_dtps",
     "sap_bw_column_processes",
+    "smus_linked_published_assets",
     "schema_registry_subjects",
     "soda_checks",
     "input_to_spark_jobs",
@@ -867,6 +882,9 @@ SAPBWTransformation.LINKS = RelationField("links")
 SAPBWTransformation.README = RelationField("readme")
 SAPBWTransformation.SAP_BW_DTPS = RelationField("sapBwDtps")
 SAPBWTransformation.SAP_BW_COLUMN_PROCESSES = RelationField("sapBwColumnProcesses")
+SAPBWTransformation.SMUS_LINKED_PUBLISHED_ASSETS = RelationField(
+    "smusLinkedPublishedAssets"
+)
 SAPBWTransformation.SCHEMA_REGISTRY_SUBJECTS = RelationField("schemaRegistrySubjects")
 SAPBWTransformation.SODA_CHECKS = RelationField("sodaChecks")
 SAPBWTransformation.INPUT_TO_SPARK_JOBS = RelationField("inputToSparkJobs")
